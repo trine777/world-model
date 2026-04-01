@@ -36,6 +36,16 @@ export function createApp(options: ServerOptions = {}): {
   const app = new Hono();
   const log = options.logger;
 
+  // ── Request body size limit (1MB) ──
+  const MAX_BODY_BYTES = 1024 * 1024;
+  app.use("/api/*", async (c, next) => {
+    const contentLength = c.req.header("content-length");
+    if (contentLength && parseInt(contentLength, 10) > MAX_BODY_BYTES) {
+      return c.json({ code: "PAYLOAD_TOO_LARGE", message: `Body exceeds ${MAX_BODY_BYTES} bytes`, timestamp: Date.now() }, 413);
+    }
+    await next();
+  });
+
   // ── Request logging middleware ──
   app.use("*", async (c, next) => {
     const t0 = Date.now();

@@ -167,6 +167,7 @@ export class EventLoop {
       }
     } catch (error) {
       await this.options.hooks?.rollbackBehaviorRecords?.(records);
+      this.options.gateway.releaseIdempotency(event); // 允许重试
       const dl = this.deadLetter(
         event,
         "transaction_rollback",
@@ -191,6 +192,7 @@ export class EventLoop {
     const post = await this.postCheck(records);
     if (!post.passed) {
       await this.options.hooks?.rollbackBehaviorRecords?.(records);
+      this.options.gateway.releaseIdempotency(event); // 允许重试
       const dl = this.deadLetter(
         event,
         "post_check",

@@ -53,10 +53,14 @@ export class DecisionExecutor {
 
     // Execute action
     let message: string;
+    let success = true;
     switch (decision.action) {
-      case "intent_update":
-        message = this.executeIntentUpdate(esc, decision);
+      case "intent_update": {
+        const result = this.executeIntentUpdate(esc, decision);
+        message = result.message;
+        success = result.success;
         break;
+      }
       case "rollback":
         message = this.executeRollback(esc);
         break;
@@ -68,27 +72,34 @@ export class DecisionExecutor {
         break;
       default:
         message = `Unknown action: ${decision.action}`;
+        success = false;
     }
 
-    // Mark resolved
+    if (!success) {
+      return { escalation_id: escalationId, action: decision.action, success: false, message };
+    }
+
+    // Mark resolved only on success
     this.store.resolve(escalationId, decision);
 
     return { escalation_id: escalationId, action: decision.action, success: true, message };
   }
 
-  private executeIntentUpdate(esc: Escalation, decision: HumanDecision): string {
-    if (!this.intentEngine) return "Intent update skipped (no engine)";
-    const payload = decision.payload as Record<string, number> | undefined;
-    if (payload && Object.keys(payload).length > 0) {
-      this.intentEngine.inject({
-        domain: esc.domain,
-        overrides: payload,
-        mode: "override",
-        reason: `human_decision:${esc.id}`,
-      });
-      return "Intent updated via injection";
+  private executeIntentUpdate(esc: Escalation, decision: HumanDecision): { message: string; success: boolean } {
+    if (!this.intentEngine) {
+      return { message: "Intent engine not available — cannot execute intent update", success: false };
     }
-    return "Intent update acknowledged (no overrides)";
+    const payload = decision.payload as Record<string, number> | undefined;
+    if (!payload || Object.keys(payload).length === 0) {
+      return { message: "No overrides provided — intent update requires at least one dimension", success: false };
+    }
+    this.intentEngine.inject({
+      domain: esc.domain,
+      overrides: payload,
+      mode: "override",
+      reason: `human_decision:${esc.id}`,
+    });
+    return { message: "Intent updated via injection", success: true };
   }
 
   private executeRollback(esc: Escalation): string {

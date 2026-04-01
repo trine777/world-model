@@ -12,6 +12,7 @@ export interface IdempotencyStore {
   has(eventId: string, eventHash: string): boolean;
   save(record: IdempotencyRecord): void;
   get(eventId: string, eventHash: string): IdempotencyRecord | undefined;
+  remove(eventId: string, eventHash: string): void;
 }
 
 export class InMemoryIdempotencyStore implements IdempotencyStore {
@@ -28,6 +29,10 @@ export class InMemoryIdempotencyStore implements IdempotencyStore {
   get(eventId: string, eventHash: string): IdempotencyRecord | undefined {
     const found = this.store.get(keyOf(eventId, eventHash));
     return found ? structuredClone(found) : undefined;
+  }
+
+  remove(eventId: string, eventHash: string): void {
+    this.store.delete(keyOf(eventId, eventHash));
   }
 }
 

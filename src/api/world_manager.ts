@@ -77,9 +77,29 @@ export class WorldManager {
       graph, stats, reasoningEngine,
     });
 
+    // 幂等性存储：有 SQLite 时持久化，否则纯内存
+    const idempotencyStore = new InMemoryIdempotencyStore();
+    if (this.sqlite) {
+      const sqlRef = this.sqlite;
+      const origSave = idempotencyStore.save.bind(idempotencyStore);
+      const origRemove = idempotencyStore.remove.bind(idempotencyStore);
+      const origHas = idempotencyStore.has.bind(idempotencyStore);
+      idempotencyStore.save = (record) => {
+        origSave(record);
+        sqlRef.saveIdempotencyRecord(record.event_id, record.event_hash, record.processed_at);
+      };
+      idempotencyStore.remove = (eventId, eventHash) => {
+        origRemove(eventId, eventHash);
+        sqlRef.removeIdempotencyRecord(eventId, eventHash);
+      };
+      idempotencyStore.has = (eventId, eventHash) => {
+        return origHas(eventId, eventHash) || sqlRef.hasIdempotencyRecord(eventId, eventHash);
+      };
+    }
+
     const gateway = new EventGateway({
       isKnownDomain: (d) => d === domain,
-      idempotencyStore: new InMemoryIdempotencyStore(),
+      idempotencyStore,
     });
 
     const llmReducer = this.llmService
@@ -216,6 +236,21 @@ export class WorldManager {
             try { graph.addEdge(edge); } catch { /* skip invalid */ }
           }
           log?.info("sqlite_restore_ok", { domain, nodes: nodes.length, edges: edges.length });
+        }
+        // 恢复意图注入
+        const injections = sqlite.getInjectedIntentsByDomain(domain);
+        for (const inj of injections) {
+          if (inj.status === "active" && (inj.expires_at === 0 || inj.expires_at > Date.now())) {
+            try {
+              intentEngine.inject({
+                domain: inj.domain,
+                overrides: inj.overrides,
+                mode: inj.mode,
+                reason: `restored:${inj.reason}`,
+                ttl: inj.ttl,
+              });
+            } catch { /* skip expired/invalid */ }
+          }
         }
       } catch (err) {
         log?.warn("sqlite_restore_error", {

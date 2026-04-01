@@ -15,9 +15,18 @@ export interface EventLogEntry {
 
 export class InMemoryEventLog {
   private readonly entries: EventLogEntry[] = [];
+  private readonly maxEntries: number;
+
+  constructor(maxEntries = 1000) {
+    this.maxEntries = maxEntries;
+  }
 
   append(entry: EventLogEntry): void {
     this.entries.push(structuredClone(entry));
+    // 超出上限时丢弃最旧的条目
+    if (this.entries.length > this.maxEntries) {
+      this.entries.splice(0, this.entries.length - this.maxEntries);
+    }
   }
 
   list(): EventLogEntry[] {

@@ -138,8 +138,8 @@ describe("Phase 7: Full System Wiring (API E2E)", () => {
 
     const decRes = await app.request("/api/v1/human/decision", json({
       escalation_id: esc.id,
-      option_id: "opt1",
-      action: "intent_update",
+      option_id: "opt2",
+      action: "defer",
       decided_by: "test_user",
     }));
     expect(decRes.status).toBe(200);

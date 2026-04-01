@@ -40,6 +40,14 @@ export function intentRoutes(manager: WorldManager): Hono {
       ttl: parsed.data.ttl,
     });
 
+    // 持久化注入到 SQLite
+    if (world.sqlite) {
+      const store = world.intentEngine.getInjectedStore();
+      for (const inj of store.getActiveByDomain(world.domain)) {
+        world.sqlite.saveInjectedIntent(inj);
+      }
+    }
+
     return c.json(tensor, 201);
   });
 

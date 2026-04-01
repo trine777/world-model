@@ -343,6 +343,28 @@ export class SqliteStore {
     ).run(status, resolvedAt ?? null, id);
   }
 
+  // --- Idempotency ---
+
+  saveIdempotencyRecord(eventId: string, eventHash: string, processedAt: number): void {
+    this.db.prepare(`
+      INSERT OR REPLACE INTO idempotency_keys (event_id, event_hash, processed_at)
+      VALUES (?, ?, ?)
+    `).run(eventId, eventHash, processedAt);
+  }
+
+  hasIdempotencyRecord(eventId: string, eventHash: string): boolean {
+    const row = this.db.prepare(
+      "SELECT 1 FROM idempotency_keys WHERE event_id = ? AND event_hash = ?"
+    ).get(eventId, eventHash);
+    return !!row;
+  }
+
+  removeIdempotencyRecord(eventId: string, eventHash: string): void {
+    this.db.prepare(
+      "DELETE FROM idempotency_keys WHERE event_id = ? AND event_hash = ?"
+    ).run(eventId, eventHash);
+  }
+
   // --- Utility ---
 
   getAllDomains(): string[] {
@@ -479,6 +501,13 @@ CREATE TABLE IF NOT EXISTS feedbacks (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_feedbacks_domain ON feedbacks(domain);
+
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  event_id TEXT NOT NULL,
+  event_hash TEXT NOT NULL,
+  processed_at INTEGER NOT NULL,
+  PRIMARY KEY (event_id, event_hash)
+);
 
 CREATE TABLE IF NOT EXISTS dead_letter_queue (
   id TEXT PRIMARY KEY,
