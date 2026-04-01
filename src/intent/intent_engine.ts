@@ -179,9 +179,14 @@ export class IntentEngine {
 
   private writeSnapshot(domain: string, tensor: IntentTensor, reason: string): IntentSnapshotNode {
     const now = Date.now();
+    const snapId = `intent_snap_${domain}_${++this.snapshotCounter}`;
     const node: IntentSnapshotNode = {
-      id: `intent_snap_${domain}_${++this.snapshotCounter}`,
+      id: snapId,
       type: "intent_snapshot",
+      name: `Intent snapshot #${this.snapshotCounter}`,
+      short_label: `snap_${this.snapshotCounter}`,
+      description: reason,
+      status: "active",
       version: "1.0",
       domain,
       created_at: now,

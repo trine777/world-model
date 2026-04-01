@@ -61,14 +61,18 @@ async function seedSkills() {
   if (!existsSync(yamlPath)) return;
 
   const BASE = "http://localhost";
+  const authHeaders: Record<string, string> = {};
+  if (process.env.API_KEY) {
+    authHeaders["Authorization"] = `Bearer ${process.env.API_KEY}`;
+  }
   const json = (body: unknown) => ({
     method: "POST" as const,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders },
     body: JSON.stringify(body),
   });
 
   // Check if world already exists
-  const listRes = await app.request(`${BASE}/api/v1/world`);
+  const listRes = await app.request(`${BASE}/api/v1/world`, { headers: authHeaders });
   const listBody = await listRes.json() as any;
   if (listBody.worlds?.some((w: any) => w.domain === "digital_infrastructure")) {
     console.log("📋 digital_infrastructure world already exists, skipping seed");
@@ -158,9 +162,35 @@ async function seedSkills() {
   console.log(`📋 Seeded: ${body.added_nodes} nodes, ${body.added_edges} edges${body.errors?.length ? ` (${body.errors.length} errors)` : ""}`);
 }
 
-serve({ fetch: app.fetch, port }, async (info) => {
+const server = serve({ fetch: app.fetch, port }, async (info) => {
   console.log(`🌍 WindborneOS World Model running on http://localhost:${info.port}`);
   console.log(`📊 Dashboard: http://localhost:${info.port}/dashboard`);
   await restoreWorlds();
   await seedSkills();
+});
+
+// ── Graceful shutdown ──
+function shutdown(signal: string) {
+  logger.info("shutdown_initiated", { signal });
+  server.close(() => {
+    logger.info("http_server_closed");
+    sqlite.close();
+    logger.info("sqlite_closed");
+    process.exit(0);
+  });
+  // Force exit after 10s if graceful shutdown hangs
+  setTimeout(() => {
+    logger.warn("shutdown_forced", { reason: "timeout_10s" });
+    process.exit(1);
+  }, 10000).unref();
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("unhandledRejection", (reason) => {
+  logger.error("unhandled_rejection", { error: String(reason) });
+});
+process.on("uncaughtException", (err) => {
+  logger.error("uncaught_exception", { error: err.message, stack: err.stack });
+  shutdown("uncaughtException");
 });

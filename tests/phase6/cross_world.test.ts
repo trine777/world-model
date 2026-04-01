@@ -5,16 +5,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { CrossWorldEdgeStore, CrossWorldConsistencyScanner } from "../../src/multi_world/cross_world.js";
 import { WorldManager } from "../../src/api/world_manager.js";
-import type { StructureNode } from "../../src/object_layer/nodes.js";
+import { createTestStructureNode } from "../helpers/test_nodes.js";
 
-const now = Date.now();
-
-function makeNode(id: string, domain: string): StructureNode {
-  return {
-    id, type: "structure", version: "1.0", domain,
-    created_at: now, updated_at: now, meta: {},
-    structure_type: "schema", schema: {},
-  };
+function makeNode(id: string, domain: string) {
+  return createTestStructureNode({ id, domain, structure_type: "schema" });
 }
 
 // --- MUL-003: CrossWorldEdge Store ---

@@ -4,6 +4,7 @@ import {
   WorkflowRegistry,
 } from "../../src/runtime/workflow_registry.js";
 import type { FlowNode, FlowStep } from "../../src/object_layer/nodes.js";
+import { createTestFlowNode } from "../helpers/test_nodes.js";
 
 // ── YAML fixtures ──
 
@@ -281,19 +282,16 @@ nail:
 // ── Helper ──
 
 function makeFlow(id: string, steps: FlowStep[], meta?: Record<string, any>): FlowNode {
-  return {
+  return createTestFlowNode({
     id,
-    type: "flow",
     version: "S0.1-E0-A0-L1",
     domain: "test",
     created_at: 0,
     updated_at: 0,
     meta: meta ?? { organ_id: id.replace("flow_", "") },
-    inputs: [],
-    outputs: [],
     steps,
     status: "active",
-  };
+  });
 }
 
 // ── Tests ──

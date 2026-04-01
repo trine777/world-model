@@ -6,16 +6,10 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { createApp } from "../../src/api/server.js";
 import type { Hono } from "hono";
 import type { WorldManager } from "../../src/api/world_manager.js";
-import type { StructureNode } from "../../src/object_layer/nodes.js";
+import { createTestStructureNode } from "../helpers/test_nodes.js";
 
-const now = Date.now();
-
-function makeStructureNode(id: string, domain: string): StructureNode {
-  return {
-    id, type: "structure", version: "1.0", domain,
-    created_at: now, updated_at: now, meta: {},
-    structure_type: "schema", schema: {},
-  };
+function makeStructureNode(id: string, domain: string) {
+  return createTestStructureNode({ id, domain, structure_type: "schema" });
 }
 
 function json(body: unknown) {

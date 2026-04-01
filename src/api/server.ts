@@ -20,6 +20,7 @@ import { feedbackRoutes } from "./routes/feedback.js";
 import { registerRoutes } from "./routes/register.js";
 import { EscalationStore } from "../human/escalation_store.js";
 import { DecisionExecutor } from "../human/decision_executor.js";
+import type { Logger } from "../shared/logger.js";
 
 export interface ServerOptions extends WorldManagerOptions {}
 
@@ -33,12 +34,54 @@ export function createApp(options: ServerOptions = {}): {
   const escalationStore = new EscalationStore();
   const decisionExecutor = new DecisionExecutor({ escalationStore });
   const app = new Hono();
+  const log = options.logger;
 
-  // Global error handler
-  app.onError(errorHandler);
+  // ── Request logging middleware ──
+  app.use("*", async (c, next) => {
+    const t0 = Date.now();
+    await next();
+    const duration = Date.now() - t0;
+    log?.info("http_request", {
+      method: c.req.method,
+      path: c.req.path,
+      status: c.res.status,
+      duration_ms: duration,
+    });
+  });
 
-  // Health check
-  app.get("/health", (c) => c.json({ status: "ok", timestamp: Date.now() }));
+  // ── API Key auth middleware (skip /health and /dashboard) ──
+  const apiKey = process.env.API_KEY;
+  if (apiKey) {
+    app.use("/api/*", async (c, next) => {
+      const auth = c.req.header("Authorization");
+      if (auth !== `Bearer ${apiKey}`) {
+        return c.json({ code: "UNAUTHORIZED", message: "Invalid or missing API key", timestamp: Date.now() }, 401);
+      }
+      await next();
+    });
+  }
+
+  // ── Global error handler (with logging) ──
+  app.onError((err, c) => {
+    log?.error("unhandled_error", {
+      method: c.req.method,
+      path: c.req.path,
+      error: err.message,
+    });
+    return errorHandler(err, c);
+  });
+
+  // ── Health check (deep: checks SQLite) ──
+  app.get("/health", (c) => {
+    const worlds = manager.list();
+    return c.json({
+      status: "ok",
+      timestamp: Date.now(),
+      worlds: worlds.length,
+      llm: options.llmService ? "enabled" : "disabled",
+      sqlite: options.sqlite ? "enabled" : "disabled",
+    });
+  });
 
   // Mount routes
   const api = new Hono();

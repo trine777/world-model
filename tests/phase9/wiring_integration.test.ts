@@ -8,25 +8,20 @@ import { createTestLogger, createSilentLogger } from "../../src/shared/logger.js
 import type { WorkflowContext } from "../../src/runtime/workflow_types.js";
 import type { FlowNode } from "../../src/object_layer/nodes.js";
 import type { BehaviorRecord } from "../../src/behavior_layer/types.js";
+import { createTestFlowNode } from "../helpers/test_nodes.js";
 
 // ── Helpers ──
 
 function makeFlowNode(id: string, domain = "test"): FlowNode {
-  return {
+  return createTestFlowNode({
     id,
-    type: "flow",
-    version: "1.0.0",
     domain,
-    inputs: [],
-    outputs: [],
     steps: [
       { step_id: "s1", name: "step1", executor: "do_thing", inputs: [], outputs: [] },
     ],
     status: "active",
     meta: { organ_id: "test_organ" },
-    created_at: Date.now(),
-    updated_at: Date.now(),
-  };
+  });
 }
 
 function makeRecord(overrides: Partial<BehaviorRecord> = {}): BehaviorRecord {

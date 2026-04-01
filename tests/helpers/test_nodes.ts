@@ -2,7 +2,7 @@
 // 测试辅助函数 - 用于创建符合新NodeCore规范的测试节点
 // ============================================================
 
-import type { StructureNode, FlowNode, ArtifactNode, IntentSnapshotNode } from "../src/object_layer/nodes.js";
+import type { StructureNode, FlowNode, ArtifactNode, IntentSnapshotNode } from "../../src/object_layer/nodes.js";
 
 /**
  * 创建测试用的StructureNode，自动填充所有必需字段

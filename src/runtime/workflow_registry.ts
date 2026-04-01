@@ -437,6 +437,10 @@ export function parseOrganWorkflow(organId: string, yamlText: string): FlowNode 
   return {
     id: `flow_${organId}`,
     type: "flow",
+    name: organId,
+    short_label: organId.slice(0, 20),
+    description: `Workflow for organ ${organId}`,
+    source: "ai",
     version,
     domain: "",
     inputs: globalInputs,

@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { WorldGraph } from "../../src/object_layer/world_graph.js";
 import type { StructureNode, FlowNode, ArtifactNode } from "../../src/object_layer/nodes.js";
 import type { WorldEdge } from "../../src/object_layer/edges.js";
+import { createTestStructureNode, createTestFlowNode, createTestArtifactNode, createTestIntentSnapshotNode } from "../helpers/test_nodes.js";
 import { StatisticsCollector } from "../../src/object_layer/statistics.js";
 import { GapDetection } from "../../src/reasoning_layer/gap_detection.js";
 import { CompositionInference } from "../../src/reasoning_layer/composition_inference.js";
@@ -17,28 +18,24 @@ const DOMAIN = "test_world";
 const now = Date.now();
 
 function makeStructure(id: string, schema: Record<string, any> = {}): StructureNode {
-  return {
-    id, type: "structure", version: "1.0", domain: DOMAIN,
-    created_at: now - 86400000, updated_at: now - 3600000,
-    meta: {}, structure_type: "schema", schema,
-  };
+  return createTestStructureNode({
+    id, domain: DOMAIN, created_at: now - 86400000, updated_at: now - 3600000,
+    structure_type: "schema", schema,
+  });
 }
 
 function makeFlow(id: string, inputs: string[], outputs: string[], steps: any[] = []): FlowNode {
-  return {
-    id, type: "flow", version: "1.0", domain: DOMAIN,
-    created_at: now - 86400000, updated_at: now - 3600000,
-    meta: {}, inputs, outputs, steps, status: "active",
-  };
+  return createTestFlowNode({
+    id, domain: DOMAIN, created_at: now - 86400000, updated_at: now - 3600000,
+    inputs, outputs, steps, status: "active",
+  });
 }
 
 function makeArtifact(id: string, metrics: Record<string, number> = {}): ArtifactNode {
-  return {
-    id, type: "artifact", version: "1.0", domain: DOMAIN,
-    created_at: now - 86400000, updated_at: now - 3600000,
-    meta: {}, artifact_type: "report", content_ref: "/tmp/test",
-    eval_metrics: metrics,
-  };
+  return createTestArtifactNode({
+    id, domain: DOMAIN, created_at: now - 86400000, updated_at: now - 3600000,
+    artifact_type: "report", content_ref: "/tmp/test", eval_metrics: metrics,
+  });
 }
 
 function makeEdge(id: string, from: string, to: string, relation: WorldEdge["relation"] = "depends_on"): WorldEdge {
@@ -184,14 +181,11 @@ describe("EvolutionPrediction", () => {
   });
 
   it("ignores intent_snapshot nodes", () => {
-    graph.addNode({
-      id: "snap1", type: "intent_snapshot", version: "1.0", domain: DOMAIN,
-      created_at: now - 86400000, updated_at: now, meta: {},
-      source: "autonomous", confidence: 0.8,
-      stability: 0.5, exploration: 0.5, completeness: 0.5,
-      coherence: 0.5, expression: 0.5, expansion: 0.5, importance: 0.5,
-      alpha: 0.5, computed_at: now,
-    });
+    graph.addNode(createTestIntentSnapshotNode({
+      id: "snap1", domain: DOMAIN,
+      created_at: now - 86400000, updated_at: now,
+      source: "autonomous", confidence: 0.8, computed_at: now,
+    }));
     stats.recordAccess("snap1", now - 86400000);
 
     const candidates = predictor.predict(graph, DOMAIN, stats);

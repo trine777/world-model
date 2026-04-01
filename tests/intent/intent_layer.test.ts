@@ -12,6 +12,7 @@ import { InjectedIntentStore } from "../../src/intent/injected_store.js";
 import { IntentBlender } from "../../src/intent/blender.js";
 import { IntentEngine } from "../../src/intent/intent_engine.js";
 import { createEmptyTensor, type SummarySignals } from "../../src/intent/types.js";
+import { createTestStructureNode } from "../helpers/test_nodes.js";
 
 const DOMAIN = "test_world";
 const now = Date.now();
@@ -235,11 +236,11 @@ describe("IntentEngine", () => {
   beforeEach(() => {
     graph = new WorldGraph();
     stats = new StatisticsCollector();
-    graph.addNode({
-      id: "s1", type: "structure", version: "1.0", domain: DOMAIN,
-      created_at: now - 86400000, updated_at: now, meta: {},
-      structure_type: "schema", schema: {},
-    });
+    graph.addNode(createTestStructureNode({
+      id: "s1", domain: DOMAIN,
+      created_at: now - 86400000, updated_at: now,
+      structure_type: "schema",
+    }));
     engine = new IntentEngine({ graph, stats });
   });
 

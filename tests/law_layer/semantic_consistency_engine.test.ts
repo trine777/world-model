@@ -1,22 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { SemanticConsistencyEngine } from "../../src/law_layer/semantic_consistency_engine.js";
 import type { AnyWorldNode, ArtifactNode, StructureNode } from "../../src/object_layer/nodes.js";
+import { createTestStructureNode, createTestArtifactNode } from "../helpers/test_nodes.js";
 
 function node(type: "structure"): StructureNode;
 function node(type: "artifact"): ArtifactNode;
 function node(type: "structure" | "artifact"): AnyWorldNode {
-  const base = {
-    id: "n1",
-    version: "1.0.0",
-    domain: "world-a",
-    created_at: Date.now(),
-    updated_at: Date.now(),
-    meta: {}
-  };
   if (type === "structure") {
-    return { ...base, type: "structure" as const, structure_type: "schema", schema: {} };
+    return createTestStructureNode({ id: "n1", version: "1.0.0", domain: "world-a", structure_type: "schema" });
   }
-  return { ...base, type: "artifact" as const, artifact_type: "report", content_ref: "memory://n1", eval_metrics: {} };
+  return createTestArtifactNode({ id: "n1", version: "1.0.0", domain: "world-a", artifact_type: "report", content_ref: "memory://n1" });
 }
 
 describe("SemanticConsistencyEngine LAW-004", () => {

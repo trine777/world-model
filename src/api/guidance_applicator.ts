@@ -209,9 +209,15 @@ export class GuidanceApplicator {
       const nodeType = raw.type ?? "structure";
 
       if (nodeType === "structure") {
+        const nodeId = raw.id ?? genId("sn");
         const node: StructureNode = {
-          id: raw.id ?? genId("sn"),
+          id: nodeId,
           type: "structure",
+          name: raw.name ?? raw.meta?.name ?? nodeId,
+          short_label: raw.short_label ?? (raw.name ?? nodeId).slice(0, 20),
+          description: raw.description ?? raw.meta?.description ?? "",
+          status: raw.status ?? "active",
+          source: raw.source ?? "ai",
           version: raw.version ?? "1.0",
           domain: raw.domain ?? this.world.domain,
           structure_type: raw.structure_type ?? "generic",
@@ -226,9 +232,14 @@ export class GuidanceApplicator {
           this.world.sqlite.saveNode(node);
         }
       } else if (nodeType === "flow") {
+        const nodeId = raw.id ?? genId("fn");
         const node: FlowNode = {
-          id: raw.id ?? genId("fn"),
+          id: nodeId,
           type: "flow",
+          name: raw.name ?? raw.meta?.name ?? nodeId,
+          short_label: raw.short_label ?? (raw.name ?? nodeId).slice(0, 20),
+          description: raw.description ?? raw.meta?.description ?? "",
+          source: raw.source ?? "ai",
           version: raw.version ?? "1.0",
           domain: raw.domain ?? this.world.domain,
           inputs: raw.inputs ?? [],

@@ -1,21 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { FlowConsistencyEngine } from "../../src/law_layer/flow_consistency_engine.js";
 import type { FlowNode } from "../../src/object_layer/nodes.js";
+import { createTestFlowNode } from "../helpers/test_nodes.js";
 
 function makeFlow(steps: FlowNode["steps"]): FlowNode {
-  return {
+  return createTestFlowNode({
     id: "flow-1",
-    type: "flow",
     version: "1.0.0",
     domain: "world-a",
-    created_at: Date.now(),
-    updated_at: Date.now(),
-    meta: {},
-    inputs: [],
-    outputs: [],
     status: "draft",
-    steps
-  };
+    steps,
+  });
 }
 
 describe("FlowConsistencyEngine LAW-003", () => {

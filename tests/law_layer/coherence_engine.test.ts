@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CoherenceEngine } from "../../src/law_layer/coherence_engine.js";
 import type { WorldEdge } from "../../src/object_layer/edges.js";
 import { WorldGraph } from "../../src/object_layer/world_graph.js";
+import { createTestStructureNode, createTestArtifactNode } from "../helpers/test_nodes.js";
 
 function now(): number {
   return Date.now();
@@ -10,29 +11,19 @@ function now(): number {
 describe("CoherenceEngine LAW-002", () => {
   it("passes when edge endpoints exist and domains match", () => {
     const graph = new WorldGraph();
-    graph.addNode({
+    graph.addNode(createTestStructureNode({
       id: "n1",
-      type: "structure",
       version: "1.0.0",
       domain: "world-a",
-      created_at: now(),
-      updated_at: now(),
-      meta: {},
       structure_type: "schema",
-      schema: {}
-    });
-    graph.addNode({
+    }));
+    graph.addNode(createTestArtifactNode({
       id: "n2",
-      type: "artifact",
       version: "1.0.0",
       domain: "world-a",
-      created_at: now(),
-      updated_at: now(),
-      meta: {},
       artifact_type: "report",
       content_ref: "memory://n2",
-      eval_metrics: {}
-    });
+    }));
 
     const engine = new CoherenceEngine({ getNode: (id) => graph.getNode(id) });
     const edge: WorldEdge = {

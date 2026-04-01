@@ -6,6 +6,7 @@ import type {
   WorkflowContext,
 } from "../../src/runtime/workflow_types.js";
 import type { FlowNode, FlowStep } from "../../src/object_layer/nodes.js";
+import { createTestFlowNode } from "../helpers/test_nodes.js";
 
 // ── Mock ActionExecutor ──
 class MockActionExecutor implements ActionExecutor {
@@ -40,19 +41,13 @@ class MockActionExecutor implements ActionExecutor {
 
 // ── Helper ──
 function makeFlow(id: string, steps: FlowStep[]): FlowNode {
-  return {
+  return createTestFlowNode({
     id,
-    type: "flow",
     version: "1.0.0",
     domain: "test",
-    created_at: Date.now(),
-    updated_at: Date.now(),
-    meta: {},
-    inputs: [],
-    outputs: [],
     steps,
     status: "active",
-  };
+  });
 }
 
 describe("Phase 8b — Workflow Interpreter", () => {

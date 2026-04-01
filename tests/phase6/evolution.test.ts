@@ -4,20 +4,20 @@
 
 import { describe, it, expect, beforeEach } from "vitest";
 import { WorldGraph } from "../../src/object_layer/world_graph.js";
-import type { StructureNode } from "../../src/object_layer/nodes.js";
 import type { WorldEdge } from "../../src/object_layer/edges.js";
 import { EvolutionIntegrityEngine, EvolutionAssessmentEngine } from "../../src/law_layer/evolution_engine.js";
+import { createTestStructureNode } from "../helpers/test_nodes.js";
 
 const DOMAIN = "evo_world";
 const now = Date.now();
 
-function makeNode(id: string, createdDaysAgo = 0, updatedDaysAgo = 0): StructureNode {
-  return {
-    id, type: "structure", version: "1.0", domain: DOMAIN,
+function makeNode(id: string, createdDaysAgo = 0, updatedDaysAgo = 0) {
+  return createTestStructureNode({
+    id, domain: DOMAIN,
     created_at: now - createdDaysAgo * 86400000,
     updated_at: now - updatedDaysAgo * 86400000,
-    meta: {}, structure_type: "schema", schema: {},
-  };
+    structure_type: "schema",
+  });
 }
 
 function makeEdge(id: string, from: string, to: string, relation: WorldEdge["relation"] = "evolves_from"): WorldEdge {

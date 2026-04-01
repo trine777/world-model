@@ -10,17 +10,13 @@ import { EscalationStore } from "../../src/human/escalation_store.js";
 import { SqliteStore } from "../../src/persistence/sqlite_store.js";
 import { WorldGraph } from "../../src/object_layer/world_graph.js";
 import { saveGraphSnapshot, restoreGraphFromLatest, restoreGraphFromSnapshot } from "../../src/persistence/snapshot_recovery.js";
-import type { StructureNode } from "../../src/object_layer/nodes.js";
 import type { EventLogEntry } from "../../src/event_system/event_log.js";
+import { createTestStructureNode } from "../helpers/test_nodes.js";
 
 const now = Date.now();
 
-function makeNode(id: string, domain: string): StructureNode {
-  return {
-    id, type: "structure", version: "1.0", domain,
-    created_at: now, updated_at: now, meta: {},
-    structure_type: "schema", schema: {},
-  };
+function makeNode(id: string, domain: string) {
+  return createTestStructureNode({ id, domain, structure_type: "schema" });
 }
 
 function makeEventLogEntry(eventId: string, domain: string, valid = true): EventLogEntry {

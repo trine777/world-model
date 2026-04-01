@@ -170,6 +170,11 @@ export function inferWorld(
       nodes.push({
         id: slug,
         type: "structure",
+        name: category,
+        short_label: category.slice(0, 20),
+        description: `Auto-generated category: ${category}`,
+        status: "active" as const,
+        source: "ai" as const,
         version: "1.0",
         domain,
         created_at: now,

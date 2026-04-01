@@ -25,6 +25,7 @@ import type {
   ArtifactNode,
   StructureNode,
 } from "../../src/object_layer/nodes.js";
+import { createTestStructureNode, createTestFlowNode, createTestArtifactNode } from "../helpers/test_nodes.js";
 
 // ── Helpers ──
 
@@ -43,51 +44,38 @@ function makeRecord(overrides: Partial<BehaviorRecord> = {}): BehaviorRecord {
   };
 }
 
-function makeStructureNode(id: string, domain = "test"): StructureNode {
-  return {
+function makeStructureNode(id: string, domain = "test") {
+  return createTestStructureNode({
     id,
-    type: "structure",
     version: "1.0.0",
     domain,
     structure_type: "schema",
     schema: { fields: [] },
-    meta: {},
-    created_at: Date.now(),
-    updated_at: Date.now(),
-  };
+  });
 }
 
-function makeFlowNode(id: string, domain = "test"): FlowNode {
-  return {
+function makeFlowNode(id: string, domain = "test") {
+  return createTestFlowNode({
     id,
-    type: "flow",
     version: "1.0.0",
     domain,
-    inputs: [],
-    outputs: [],
     steps: [
       { step_id: "s1", name: "step1", inputs: [], outputs: [] },
     ],
     status: "active",
     meta: { organ_id: "test_organ" },
-    created_at: Date.now(),
-    updated_at: Date.now(),
-  };
+  });
 }
 
-function makeArtifactNode(id: string, domain = "test"): ArtifactNode {
-  return {
+function makeArtifactNode(id: string, domain = "test") {
+  return createTestArtifactNode({
     id,
-    type: "artifact",
     version: "1.0.0",
     domain,
     artifact_type: "report",
     content_ref: "ref:test",
     eval_metrics: { quality: 0.8 },
-    meta: {},
-    created_at: Date.now(),
-    updated_at: Date.now(),
-  };
+  });
 }
 
 class MockActionExecutor implements ActionExecutor {

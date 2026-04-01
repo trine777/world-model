@@ -9,18 +9,17 @@ import { buildFullStack, processWithFullStack, type FullStackInstance } from "..
 import { SqliteStore } from "../../src/persistence/sqlite_store.js";
 import { createTestLogger } from "../../src/shared/logger.js";
 import { saveGraphSnapshot, restoreGraphFromLatest } from "../../src/persistence/snapshot_recovery.js";
-import type { StructureNode } from "../../src/object_layer/nodes.js";
 import type { ExecutionEvent } from "../../src/behavior_layer/types.js";
+import { createTestStructureNode } from "../helpers/test_nodes.js";
 
 const DOMAIN = "organ_nail";
 const now = Date.now();
 
-function makeStructureNode(id: string, structureType: string): StructureNode {
-  return {
-    id, type: "structure", version: "1.0", domain: DOMAIN,
-    created_at: now, updated_at: now, meta: {},
+function makeStructureNode(id: string, structureType: string) {
+  return createTestStructureNode({
+    id, domain: DOMAIN,
     structure_type: structureType, schema: { fields: [structureType] },
-  };
+  });
 }
 
 function makeEvent(id: string, type: string, payload: unknown = {}): ExecutionEvent {
