@@ -282,6 +282,67 @@ export class SqliteStore {
     }));
   }
 
+  // --- Transactions ---
+
+  /**
+   * 在事务中执行操作。失败自动回滚。
+   */
+  transaction<T>(fn: () => T): T {
+    return this.db.transaction(fn)();
+  }
+
+  /**
+   * 事务批量保存 nodes + edges
+   */
+  saveNodesAndEdges(nodes: AnyWorldNode[], edges: WorldEdge[]): void {
+    this.transaction(() => {
+      for (const node of nodes) this.saveNode(node);
+      for (const edge of edges) this.saveEdge(edge);
+    });
+  }
+
+  // --- Dead Letter Queue ---
+
+  saveDLQRecord(record: {
+    id: string;
+    event_id: string;
+    domain: string;
+    stage: string;
+    error_code: string;
+    message: string;
+    details?: unknown;
+    retry_count: number;
+    max_retries: number;
+    status: string;
+    created_at: number;
+    resolved_at?: number;
+  }): void {
+    this.db.prepare(`
+      INSERT OR REPLACE INTO dead_letter_queue (
+        id, event_id, domain, stage, error_code, message, details,
+        retry_count, max_retries, status, created_at, resolved_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      record.id, record.event_id, record.domain,
+      record.stage, record.error_code, record.message,
+      record.details ? JSON.stringify(record.details) : null,
+      record.retry_count, record.max_retries, record.status,
+      record.created_at, record.resolved_at ?? null,
+    );
+  }
+
+  getDLQByDomain(domain: string): any[] {
+    return this.db.prepare(
+      "SELECT * FROM dead_letter_queue WHERE domain = ? ORDER BY created_at DESC"
+    ).all(domain) as any[];
+  }
+
+  updateDLQStatus(id: string, status: string, resolvedAt?: number): void {
+    this.db.prepare(
+      "UPDATE dead_letter_queue SET status = ?, resolved_at = ? WHERE id = ?"
+    ).run(status, resolvedAt ?? null, id);
+  }
+
   // --- Utility ---
 
   getAllDomains(): string[] {
@@ -305,6 +366,7 @@ export class SqliteStore {
       DELETE FROM event_log;
       DELETE FROM graph_snapshots;
       DELETE FROM feedbacks;
+      DELETE FROM dead_letter_queue;
     `);
   }
 }
@@ -417,4 +479,21 @@ CREATE TABLE IF NOT EXISTS feedbacks (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_feedbacks_domain ON feedbacks(domain);
+
+CREATE TABLE IF NOT EXISTS dead_letter_queue (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  error_code TEXT NOT NULL,
+  message TEXT NOT NULL,
+  details TEXT,
+  retry_count INTEGER NOT NULL DEFAULT 0,
+  max_retries INTEGER NOT NULL DEFAULT 3,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at INTEGER NOT NULL,
+  resolved_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_dlq_domain ON dead_letter_queue(domain);
+CREATE INDEX IF NOT EXISTS idx_dlq_status ON dead_letter_queue(status);
 `;

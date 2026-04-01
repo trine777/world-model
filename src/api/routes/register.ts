@@ -80,17 +80,14 @@ export function registerRoutes(manager: WorldManager): Hono {
       }
     }
 
-    // SQLite persistence
+    // SQLite persistence — 事务包裹，失败回滚世界
     if (world.sqlite) {
       try {
-        for (const node of addedNodes) {
-          world.sqlite.saveNode(node);
-        }
-        for (const edge of addedEdges) {
-          world.sqlite.saveEdge(edge);
-        }
+        world.sqlite.saveNodesAndEdges(addedNodes, addedEdges);
       } catch (err: any) {
-        result.warnings.push(`sqlite persistence error: ${err.message}`);
+        // 持久化失败 → 回滚内存世界
+        manager.delete(domain);
+        throw Errors.internal(`Registration persistence failed: ${err.message}`);
       }
     }
 

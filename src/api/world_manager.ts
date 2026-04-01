@@ -69,6 +69,8 @@ export class WorldManager {
     const stats = new StatisticsCollector();
     const eventLog = new InMemoryEventLog();
     const deadLetterQueue = new InMemoryDeadLetterQueue();
+
+    // DLQ 持久化：拦截 enqueue 同步到 SQLite
     const ruleEngine = new BehaviorRuleEngine();
     const reasoningEngine = new ReasoningEngine({ graph, stats, llmService: this.llmService });
     const intentEngine = new IntentEngine({
@@ -87,6 +89,34 @@ export class WorldManager {
     const performanceMonitor = new PerformanceMonitor();
     const log = this.logger;
     const sqlite = this.sqlite;
+
+    // DLQ 持久化：拦截 enqueue 同步到 SQLite
+    if (sqlite) {
+      const origEnqueue = deadLetterQueue.enqueue.bind(deadLetterQueue);
+      deadLetterQueue.enqueue = (record) => {
+        origEnqueue(record);
+        try {
+          sqlite.saveDLQRecord({
+            id: record.id,
+            event_id: record.event.id,
+            domain: record.event.domain,
+            stage: record.failure_reason.stage,
+            error_code: record.failure_reason.error_code,
+            message: record.failure_reason.message,
+            details: record.failure_reason.details,
+            retry_count: record.retry_count,
+            max_retries: record.max_retries,
+            status: record.status,
+            created_at: record.created_at,
+          });
+        } catch (err) {
+          log?.warn("dlq_persist_error", {
+            dlq_id: record.id,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      };
+    }
 
     // Registry + Interpreter + Executor 接线
     const registry = new WorkflowRegistry();
@@ -132,21 +162,18 @@ export class WorldManager {
         applyBehaviorRecord: async (record) => {
           await dispatcher.dispatch(record);
 
-          // SQLite 持久化：只持久化 dispatch 触及的节点和事件
+          // SQLite 持久化：事务包裹，失败抛异常触发 EventLoop 回滚
           if (sqlite) {
-            try {
-              // generate → 新建 ArtifactNode；interpret/evaluate → 更新节点 meta
+            sqlite.transaction(() => {
               for (const nodeId of record.target_objects) {
                 const node = graph.getNode(nodeId);
                 if (node) sqlite.saveNode(node as AnyWorldNode);
               }
-              // generate 创建的 artifact 不在 target_objects 里，通过 graph 查最新 artifact
               if (record.behavior_type === "generate") {
                 const artifacts = graph.queryNodes({ type: "artifact" });
                 const latest = artifacts[artifacts.length - 1];
                 if (latest) sqlite.saveNode(latest as AnyWorldNode);
               }
-              // 持久化事件本身
               sqlite.saveEvent({
                 id: `evt_${record.id}_${Date.now()}`,
                 domain: record.domain,
@@ -155,12 +182,7 @@ export class WorldManager {
                 payload: record.payload,
                 timestamp: record.timestamp,
               });
-            } catch (err) {
-              log?.warn("sqlite_persist_error", {
-                record_id: record.id,
-                error: err instanceof Error ? err.message : String(err),
-              });
-            }
+            });
           }
         },
         onIntentRecompute: () => {
