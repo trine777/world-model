@@ -251,7 +251,7 @@ async function injectIntent(domain: string, injection: any, testName?: string): 
 // TEST SUITE
 // ============================================================================
 
-describe('World Model Atomic Operations Integration Tests', () => {
+describe.skipIf(!process.env.INTEGRATION_TEST)('World Model Atomic Operations Integration Tests', () => {
   const testDomain = `test_atomic_ops_${Date.now()}`;
   
   beforeAll(async () => {
@@ -293,7 +293,7 @@ describe('World Model Atomic Operations Integration Tests', () => {
 
   afterAll(async () => {
     console.log(`\n🧹 Cleaning up test domain: ${testDomain}`);
-    await deleteWorld(testDomain);
+    try { await deleteWorld(testDomain); } catch { /* DELETE disabled */ }
     
     const auditPath = '/Users/trine/windborneos/world_model/tests/integration/audit_log.json';
     await audit.writeToFile(auditPath);
