@@ -63,6 +63,8 @@ export function createApp(options: ServerOptions = {}): {
   const apiKey = process.env.API_KEY;
   if (apiKey) {
     app.use("/api/*", async (c, next) => {
+      // /api 文档端点无需认证
+      if (c.req.path === "/api" || c.req.path === "/api/") return next();
       const auth = c.req.header("Authorization");
       if (auth !== `Bearer ${apiKey}`) {
         return c.json({ code: "UNAUTHORIZED", message: "Invalid or missing API key", timestamp: Date.now() }, 401);
