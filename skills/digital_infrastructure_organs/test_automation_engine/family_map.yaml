@@ -1,0 +1,126 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：test_automation_engine
+# 器官钉：测试自动化引擎
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: test_automation_engine
+  name: 测试自动化引擎
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    测试自动化引擎：自动化测试执行和报告。
+
+    核心能力：
+    1. 执行单元测试
+    2. 执行集成测试
+    3. 执行端到端测试
+    4. 性能测试
+    5. 安全测试
+    6. 生成测试报告
+    7. 代码覆盖率分析
+
+  # ─────────────────────────────────────────
+  # 家族成员（行械钉）
+  # ─────────────────────────────────────────
+  action_nails:
+    - id: run_unit_tests
+      name: 执行单元测试
+      atom: 判(evaluate, C·t·f → K·t·m)
+      description: 执行单元测试并收集结果
+
+    - id: run_integration_tests
+      name: 执行集成测试
+      atom: 判(evaluate, C·t·f → K·t·m)
+      description: 执行集成测试
+
+    - id: run_e2e_tests
+      name: 执行端到端测试
+      atom: 判(evaluate, C·t·f → K·t·m)
+      description: 执行 E2E 测试（Playwright/Cypress）
+
+    - id: run_performance_tests
+      name: 执行性能测试
+      atom: 判(evaluate, C·t·f → K·t·m)
+      description: 执行性能测试和负载测试
+
+    - id: run_security_tests
+      name: 执行安全测试
+      atom: 判(evaluate, C·t·f → K·t·m)
+      description: 执行安全扫描和漏洞检测
+
+    - id: generate_test_report
+      name: 生成测试报告
+      atom: 生(create, K·t·m → L·t·f)
+      description: 生成测试报告和覆盖率报告
+
+    - id: analyze_test_coverage
+      name: 分析测试覆盖率
+      atom: 判(evaluate, K·t·m → K·t·m)
+      description: 分析代码覆盖率并提供改进建议
+
+  # ─────────────────────────────────────────
+  # 外部系统插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: test_framework
+      slot_type: testing
+      description: 测试框架插槽
+      adapters:
+        - jest
+        - vitest
+        - pytest
+        - junit
+        - mocha
+
+    - slot_id: e2e_framework
+      slot_type: e2e_testing
+      description: E2E 测试框架插槽
+      adapters:
+        - playwright
+        - cypress
+        - selenium
+        - puppeteer
+
+    - slot_id: performance_tool
+      slot_type: performance_testing
+      description: 性能测试工具插槽
+      adapters:
+        - k6
+        - jmeter
+        - gatling
+        - locust
+
+    - slot_id: security_scanner
+      slot_type: security_testing
+      description: 安全扫描工具插槽
+      adapters:
+        - snyk
+        - owasp_zap
+        - sonarqube
+        - trivy
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: typescript-e2e-testing
+      author: bmad-labs
+      stars: 1
+      usage: TypeScript E2E 测试
+    - skill_id: test-automation-framework
+      author: aj-geddes
+      stars: 78
+      usage: 测试自动化框架设计
+    - skill_id: testing-strategy
+      author: srstomp
+      usage: 测试策略和架构
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23

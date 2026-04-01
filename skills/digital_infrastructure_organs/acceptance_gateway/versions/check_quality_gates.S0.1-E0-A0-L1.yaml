@@ -1,0 +1,90 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：check_quality_gates
+# 原子：判(evaluate, K·t·m → K·t·m)  质量门禁检查
+# 版本：S0.1-E0-A0-L1
+# 参考 skill: quality (Vantle)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: check_quality_gates
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: acceptance_gateway
+
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: K·t·m → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+    description: 检查质量门禁标准
+    input:
+      type: object
+      properties:
+        test_results: { type: object }
+        code_artifacts: { type: object }
+    output:
+      type: object
+      properties:
+        quality_gates:
+          type: object
+          properties:
+        ssed: { type: boolean }
+            gates: { type: array }
+            violations: { type: array }
+            warnings: { type: array }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是质量门禁检查专家。检查：
+        
+        1. 测试覆盖率门禁：
+           - 代码覆盖率 >= 80%
+           - 分支覆盖率 >= 75%
+           - 关键路径 100% 覆盖
+        
+        2. 测试通过率门禁：
+           - 单元测试通过率 100%
+           - 集成测试通过率 >= 95%
+           - E2E 测试通过率 >= 90%
+        
+        3. 代码质量门禁：
+           - 无 Critical 问题
+           - High 问题 <= 5
+           - 技术债务 <= 5%
+        
+        4. 安全门禁：
+           - 无 Critical 漏洞
+           - High 漏洞 <= 3
+           - 依赖漏洞已修复
+        
+        5. 性能门禁：
+           - 响应时间 P95 < 200ms
+           - 吞吐量 >= 目标值
+           - 错误率 < 0.1%
+        
+        6. 文档门禁：
+           - API 文档完整
+           - README 更新
+           - 变更日志记录
+
+        输出严格 JSON 格式。
+      user: |
+        测试结果：{test_results}
+        代码产物：{code_artifacts}
+        请检查质量门禁。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+
+  reference_skills:
+    - skill_id: quality
+      author: Vantle
+      stars: 3
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

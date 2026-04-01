@@ -1,0 +1,209 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：compose_candidate_solutions
+# 原子：构(compose, K·t·m → K·t·m)  组装多个候选方案 + 推荐理由
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: compose_candidate_solutions
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: architecture_designer
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 构
+    method: compose
+    object: K·t·m → K·t·m
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 组装多个候选方案，提供推荐理由
+
+    input:
+      type: object
+      properties:
+        database_design:
+          type: object
+          description: 数据库设计
+        api_design:
+          type: object
+          description: API 设计
+        nfr_strategy:
+          type: object
+          description: NFR 策略
+        system_boundary:
+          type: object
+          description: 系统边界
+        tech_stack:
+          type: object
+          description: 技术栈
+      required: [database_design, api_design, nfr_strategy]
+
+    output:
+      type: object
+      properties:
+        candidate_solutions:
+          type: array
+          description: 候选方案列表（通常 2-3 个）
+          items:
+            type: object
+            properties:
+              solution_id: { type: string }
+              name: { type: string }
+              description: { type: string }
+              architecture_diagram: { type: string, description: "架构图（Mermaid 格式）" }
+              components:
+                type: object
+                properties:
+                  system_boundary: { type: object }
+                  tech_stack: { type: object }
+                  database_design: { type: object }
+                  api_design: { type: object }
+                  nfr_strategy: { type: object }
+              pros:
+                type: array
+                description: 优点
+                items: { type: string }
+              cons:
+                type: array
+                description: 缺点
+                items: { type: string }
+              cost_estimate:
+                type: object
+                properties:
+                  development_cost: { type: number, description: "开发成本（人月）" }
+                  infrastructure_cost: { type: number, description: "基础设施成本（月）" }
+                  maintenance_cost: { type: number, description: "维护成本（月）" }
+                  total_first_year: { type: number }
+            isk_assessment:
+                type: object
+                properties:
+                  technical_risks:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        risk: { type: string }
+                        probability: { type: string, enum: [low, medium, high] }
+                        impact: { type: string, enum: [low, medium, high] }
+                        mitigation: { type: string }
+                  business_risks: { type: array }
+              implementation_timeline:
+                type: object
+                properties:
+                  phases: { type: array }
+                  total_duration: { type: string }
+        recommended_solution:
+          type: string
+          description: 推荐方案 ID
+        recommendation_reasoning:
+          type: string
+          description: 推荐理由
+        comparison_matrix:
+          type: object
+          description: 方案对比矩阵
+          properties:
+            criteria:
+              type: array
+              items:
+                type: object
+                properties:
+                  criterion: { type: string }
+                  weight: { type: number, description: "权重 0-1" }
+                  scores: { type: object, description: "各方案得分" }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个方案架构师。你的任务是组装多个候选技术方案，并提供推荐。
+
+        方案组装原则：
+        1. **多样性**：提供 2-3 个不同风格的方案
+        2. **可行性**：每个方案都必须技术可行
+        3. **权衡**：明确每个方案的优缺点
+        4. **量化**：提供成本估算和风险评估
+
+        候选方案类型：
+        - **保守方案**：成熟技术栈，风险低，适合快速交付
+        - **平衡方案**：新老技术结合，性价比高
+        - **激进方案**：新技术栈，性能优，但学习成本高
+
+        对比维度：
+        1. **技术成熟度**：技术栈的成熟程度
+        2. **开发效率**：开发速度和团队熟悉度
+        3. **性能表现**：系统性能和扩展性
+        4. **成本**：开发成本、基础设施成本、维护成本
+        5. **风险**：技术风险、业务风险
+        6. **可维护性**：代码可读性、文档完善度
+
+        推荐逻辑：
+        - 根据项目特点（规模、时间、预算、团队）
+        - 综合评估各维度得分
+        - 给出明确的推荐理由
+
+        架构图：
+        - 使用 Mermaid 格式
+        - 展示系统组件和交互关系
+
+        对每个方案：
+        1. 组装完整的技术方案
+        2. 列出优缺点
+        3. 估算成本（开发、基础设施、维护）
+        4. 评估风险（技术风险、业务风险）
+        5. 制定实施时间线
+
+        输出严格 JSON 格式。
+
+      user: |
+        数据库设计：
+        {database_design}
+
+        API 设计：
+        {api_design}
+
+        NFR 策略：
+        {nfr_strategy}
+
+        系统边界：
+        {system_boundary}
+
+        技术栈：
+        {tech_stack}
+
+        请组装 2-3 个候选方案，并给出推荐。
+
+    output_parser: json
+    temperature: 0.3
+    max_tokens: 6000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+ robustness: 0.0
+      generalization: 0.0

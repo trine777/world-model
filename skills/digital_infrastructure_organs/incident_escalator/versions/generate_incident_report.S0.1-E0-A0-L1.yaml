@@ -1,0 +1,23 @@
+nail:
+  id: generate_incident_report
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: incident_escalator
+  
+  signature:
+    description: generate_incident_report
+    input: { type: object }
+    output: { type: object }
+  
+  implementation:
+    type: llm_call
+    prompt:
+      system: "你是事件管理专家。"
+      user: "请执行 generate_incident_report。"
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

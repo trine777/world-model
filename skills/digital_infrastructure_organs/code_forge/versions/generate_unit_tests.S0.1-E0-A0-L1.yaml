@@ -1,0 +1,420 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：generate_unit_tests
+# 原子：生(create, C·t·f → C·t·f)  生成单元测试
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# 参考 skill: testing (sailscastshq), code-repair-generation-combo (ArabelaTso)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: generate_unit_tests
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: code_forge
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: C·t·f → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 为代码生成单元测试
+
+    input:
+      type: object
+      properties:
+        source_code:
+          type: object
+          description: 源代码
+        tech_stack:
+          type: object
+          description: 技术栈
+      required: [source_code, tech_stack]
+
+    output:
+      type: object
+      properties:
+        test_code:
+          type: object
+          description: 测试代码
+          properties:
+            unit_tests:
+              type: array
+              description: 单元测试
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  test_framework: { type: string }
+                  coverage_target: { type: number }
+                  test_cases:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        test_name: { type: string }
+                        description: { type: string }
+                        test_type: { type: string, enum: [positive, negative, edge_case, integration] }
+            test_fixtures:
+              type: array
+              description: 测试数据
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+            test_mocks:
+              type: array
+              description: Mock 对象
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+            test_config:
+              type: object
+              description: 测试配置
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个测试工程师。你的任务是为代码生成全面的单元测试。
+
+        单元测试生成原则：
+
+        **1. 测试覆盖率目标**
+
+        - **代码覆盖率**：>= 80%
+        - **分支覆盖率**：>= 75%
+        - **函数覆盖率**：100%
+
+        **2. 测试类型**
+
+        **Positive Tests（正向测试）**：
+        - 测试正常输入和预期输出
+        - 验证核心功能
+
+        **Negative Tests（负向测试）**：
+        - 测试异常输入
+        - 验证错误处理
+
+        **Edge Cases（边界测试）**：
+        - 测试边界值
+        - 空值、null、undefined
+        - 最大值、最小值
+
+        **Integration Tests（集成测试）**：
+        - 测试模块间交互
+        - 测试外部依赖
+
+        **3. 测试框架示例**
+
+        **Jest + TypeScript**：
+
+        ```typescript
+        import { UserService } from '../services/UserService';
+        import { UserRepository } from '../repositories/UserRepository';
+        import { NotFoundException, ConflictException } from '../exceptions';
+
+        // Mock dependencies
+        jest.mock('../repositories/UserRepository');
+
+        describe('UserService', () => {
+          let userService: UserService;
+          let userRepository: jest.Mocked<UserRepository>;
+
+          beforeEach(() => {
+            userRepository = new UserRepository() as jest.Mocked<UserRepository>;
+            userService = new UserService();
+            (userService as any).userRepository = userRepository;
+          });
+
+          afterEach(() => {
+            jest.clearAllMocks();
+          });
+
+          describe('getUserById', () => {
+            it('should return user when user exists', async () => {
+              // Arrange
+              const mockUser = {
+                id: '123',
+                email: 'test@example.com',
+                name: 'Test User',
+              };
+              userRepository.findById.mockResolvedValue(mockUser);
+
+              // Act
+              const result = await userService.getUserById('123');
+
+              // Assert
+              expect(result).toEqual(mockUser);
+              expect(userRepository.findById).toHaveBeenCalledWith('123');
+              expect(userRepository.findById).toHaveBeenCalledTimes(1);
+            });
+
+            it('should throw NotFoundException when user does not exist', async () => {
+              // Arrange
+              userRepository.findById.mockResolvedValue(null);
+
+              // Act & Assert
+              await expect(userService.getUserById('999')).rejects.toThrow(NotFoundException);
+              expect(userRepository.findById).toHaveBeenCalledWith('999');
+            });
+
+            it('should handle repository errors', async () => {
+              // Arrange
+              const error = new Error('Database connection failed');
+              userRery.findById.mockRejectedValue(error);
+
+              // Act & Assert
+              await expect(userService.getUserById('123')).rejects.toThrow(error);
+            });
+          });
+
+          describe('createUser', () => {
+            it('should create user with valid data', async () => {
+              // Arrange
+              const userData = {
+                email: 'new@example.com',
+                password: 'password123',
+                name: 'New User',
+              };
+              const mockCreatedUser = { id: '456', ...userData };
+              userRepository.findByEmail.mocalue(null);
+              userRepository.create.mockResolvedValue(mockCreatedUser);
+
+              // Act
+              const result = await userService.createUser(userData);
+
+              // Assert
+              expect(result).toEqual(mockCreatedUser);
+              expect(userRepository.findByEmail).toHaveBeenCalledWith(userData.email);
+              expect(userRepository.create).toHaveBeenCalled();
+            });
+
+            it('should throw ConflictException when user already exists', async () => {
+              // Arrange
+              const userData = {
+                email: 'existing@example.com',
+                password: 'password123',
+                name: 'Existing User',
+              };
+              userRepository.findByEmail.mockResolvedValue({ id: '123' } as any);
+
+              // Act & Assert
+              await expect(userService.createUser(userData)).rejects.toThrow(ConflictException);
+            });
+
+            it('should validate email format', async () => {
+              // Arrange
+              const userData = {
+                email: 'invalid-email',
+                password: 'password123',
+                name: 'Test User',
+              };
+
+              // Act & Assert
+              await expect(userService.createUser(userData)).rejects.toThrow('Invalid email format');
+            });
+
+            it('should handle empty email', async () => {
+              // Arrange
+              const userData = {
+                email: '',
+                password: 'password123',
+                name: 'Test User',
+              };
+
+              // Act & Assert
+              await expect(userService.createUser(userData)).rejects.toThrow();
+            });
+          });
+        });
+        ```
+
+        **Pytest + Python**：
+
+        ```python
+        import pytest
+        from unittest.mock import Mock, patch
+        from services.user_service import UserService
+        from repositories.user_repository import UserRepository
+        from exceptions import NotFoundException, ConflictException
+
+        @pytest.fixture
+        def user_repository():
+            return Mock(spec=UserRepository)
+
+        @pytest.fixture
+        def user_service(user_repository):
+            service = UserService()
+            service.user_repository = user_repository
+            return service
+
+        class TestUserService:
+            def test_get_user_by_id_success(self, user_service, user_repository):
+                # Arrange
+                mock_user = {
+                    'id': '123',
+                    'email': 'test@example.com',
+                    'name': 'Test User'
+                }
+                user_repository.find_by_id.return_value = mock_user
+
+                # Act
+                result = user_service.get_user_by_id('123')
+
+                # Assert
+                assert result == mock_user
+                user_repository.find_by_id.assert_called_once_with('123')
+
+            def test_get_user_by_id_not_found(self, user_service, user_repository):
+                # Arrange
+                user_repository.find_by_id.return_value = None
+
+                # Act & Assert
+                with pytest.raises(NotFoundException):
+                    user_service.get_user_by_id('999')
+
+            def test_create_user_success(self, user_service, user_repository):
+                # Arrange
+                user_data = {
+                    'email': 'new@example.com',
+                    'password': 'password123',
+                    'name': 'New User'
+                }
+                user_repository.find_by_email.return_value = None
+                user_repository.create.return_value = {'id': '456', **user_data}
+
+                # Act
+                result = user_service.create_user(user_data)
+
+                # Assert
+                assert result['id'] == '456'
+                user_repository.find_by_email.assert_called_once_with(user_data['email'])
+                user_repository.create.assert_called_once()
+
+            @pytest.mark.parametrize('invalid_email', [
+                '',
+                'invalid-email',
+                '@example.com',
+                'test@',
+                None
+            ])
+            def test_create_user_invalid_email(self, user_service, invalid_email):
+                # Arrange
+                user_data = {
+                    'email': invalid_email,
+                    'password': 'password123',
+                    'name': 'Test User'
+                }
+
+                # Act & Assert
+                with pytest.raises(ValueError):
+                    user_service.create_user(user_data)
+        ```
+
+        **4. Mock 策略**
+
+        - **外部依赖**：数据库、API、文件系统
+        - **时间相关**：Date.now()、setTimeout
+        - **随机数**：Math.random()
+        - **环境变量**：process.env
+
+        **5. 测试数据（Fixtures）**
+
+        ```typescript
+        // tests/fixtures/users.ts
+        export const mockUsers = {
+          validUser: {
+            id: '123',
+            email: 'test@example.com',
+            name: 'Test User',
+            createdAt: new Date('2024-01-01'),
+          },
+          adminUser: {
+            id: '456',
+            email: 'admin@example.com',
+            name: 'Admin User',
+            role: 'admin',
+          },
+        };
+        ```
+
+        **6. 测试配置**
+
+        根据测试框架生成配置：
+        - Jest：jest.config.js
+        - Vitest：vitest.config.ts
+        - Pytest：pytest.ini
+
+        **7. 测试命名规范**
+
+        - `should_[expected_behavior]_when_[condition]`
+        - `test_[function_name]_[scenario]`
+
+        为每个类/模块生成完整的测试套件。
+
+        输出严格 JSON 格式。
+
+      user: |
+        源代码：
+        {source_code}
+
+        技术栈：
+        {tech_stack}
+
+        请生成单元测试。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 8000
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: testing
+      author: sailscastshq
+      stars: 483
+      usage: 测试模式和最佳实践
+    - skill_id: code-repair-generation-combo
+      author: ArabelaTso
+      stars: 10
+      usage: 生成综合测试
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

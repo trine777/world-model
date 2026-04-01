@@ -1,0 +1,192 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 器官钉：code_forge
+# 原子：聚(orchestrate, K·t·m → C·t·f)  代码锻造编排
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: code_forge
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: code_forge
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 聚
+    method: orchestrate
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 代码锻造炉：AI 辅助的代码生成和人工编码协作（Human Interface #3）
+
+    input:
+      type: object
+      properties:
+        design_document:
+          type: object
+          description: 技术设计文档
+        environment_setup:
+          type: object
+          description: 环境搭建结果
+        requirements:
+          type: array
+          description: 需求列表
+        tech_stack:
+          type: object
+          description: 技术栈
+      required: [design_document, environment_setup, tech_stack]
+
+    output:
+      type: object
+      properties:
+        code_artifacts:
+          type: object
+          description: 代码产物
+          properties:
+            source_code:
+              type: array
+              description: 源代码文件
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  language: { type: string }
+                  type: { type: string }
+            test_code:
+              type: array
+              description: 测试代码
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  test_type: { type: string }
+            documentation:
+              type: array
+              description: 代码文档
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+        quality_report:
+          type: object
+          description: 质量报告
+          properties:
+            code_quality_score: { type: number }
+            test_coverage: { type: number }
+            issues: { type: array }
+            refactoring_suggestions: { type: array }
+        human_tasks:
+          type: array
+          description: 需要人工完成的任务
+          items:
+            type: object
+            properties:
+              task_id: { type: string }
+              description: { type: string }
+              file_path: { type: string }
+              status: { type: string }
+
+    effect: 有副作用（代码生成、人机交互）
+    idempotent: false
+
+  # ─────────────────────────────────────────
+  # 编排流程
+  # ─────────────────────────────────────────
+  orchestration:
+    type: iterative
+    steps:
+      - step: 1
+        action_nail: generate_code_skeleton
+        description: 生成代码骨架
+        input:
+          design_document: ${input.design_document}
+          tech_stack: ${input.tech_stack}
+        output: code_skeleton
+
+      - step: 2
+        action_nail: implement_business_logic
+        description: 实现业务逻辑（Human Interface #3）
+        input:
+          code_skeleton: ${step1.code_skeleton}
+          requirements: ${input.requirements}
+          design_document: ${input.design_document}
+        output: implemented_code
+        human_interface:
+          timeout: 72h
+          fallback: generate_todo_with_suggestions
+
+      - step: 3
+        action_nail: generate_unit_tests
+        description: 生成单元测试
+        input:
+          source_code: ${step2.implemented_code}
+          tech_stack: ${input.tech_stack}
+        output: test_code
+
+      - step: 4
+        action_nail: review_code_quality
+        description: 审查代码质量
+        input:
+          source_code: ${step2.implemented_code}
+          test_code: ${step3.test_code}
+        output: quality_review
+
+      - step: 5
+        action_nail: refactor_code
+        description: 重构代码
+        input:
+          source_code: ${step2.implemented_code}
+          quality_review: ${step4.quality_review}
+        output: refactored_code
+        condition: ${step4.quality_review.needs_refactoring}
+
+      - step: 6
+        action_nail: optimize_performance
+        description: 优化性能
+        input:
+          source_code: ${step5.refactored_code || step2.implemented_code}
+          quality_review: ${step4.quality_review}
+        output: optimized_code
+        condition: ${step4.quality_review.needs_optimization}
+
+      - step: 7
+        action_nail: generate_code_documentation
+        description: 生成代码文档
+        input:
+          source_code: ${step6.optimized_code || step5.refactored_code || step2.implemented_code}
+        output: code_documentation
+
+      - step: 8
+        action_nail: validate_code_standards
+        description: 验证代码规范
+        input:
+          source_code: ${step6.optimized_code || step5.refactored_code || step2.implemented_code}
+          test_code: ${step3.test_code}
+        output: validation_result
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

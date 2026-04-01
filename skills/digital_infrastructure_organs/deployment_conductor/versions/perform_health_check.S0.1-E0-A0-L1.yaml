@@ -1,0 +1,17 @@
+nail:
+  id: perform_health_check
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: deployment_conductor
+  
+  signature:
+    description: perform_health_check
+    input: { type: object }
+    output: { type: object }
+  
+  implementation:
+    type: command_execution
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

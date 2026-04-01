@@ -1,0 +1,78 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：configure_distributed_tracing
+# 原子：生(create, K·t·m → C·t·f)  配置分布式追踪
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: configure_distributed_tracing
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: integration_orchestrator
+
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 配置分布式追踪（Jaeger/Zipkin）
+    input:
+      type: object
+      properties:
+        tech_stack: { type: object }
+    output:
+      type: object
+      properties:
+        distributed_tracing:
+          type: object
+          properties:
+            tracer_config: { type: object }
+            instrumentation: { type: array }
+            sampling_strategy: { type: object }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是分布式追踪配置专家。配置：
+        
+        1. 追踪系统：
+           - Jaeger
+           - Zipkin
+           - OpenTelemetry
+        
+        2. Span 配置：
+           - Trace ID
+           - Span ID
+           - Parent Span ID
+           - Tags/Logs
+        
+        3. 采样策略：
+           - 全量采样
+           - 概率采样
+           - 限流采样
+           - 自适应采样
+        
+        4. 上下文传播：
+           - HTTP Headers
+           - gRPC Metadata
+           - 消息队列
+        
+        5. 可视化：
+           - 调用链路图
+           - 性能分析
+           - 错误追踪
+
+        输出严格 JSON 格式。
+      user: |
+        技术栈：{tech_stack}
+        请配置分布式追踪。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

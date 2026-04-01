@@ -1,0 +1,396 @@
+[
+  {
+    "timestamp": "2026-03-03T03:27:33.848Z",
+    "case": "CASE_QUERY",
+    "step": "1_current_state",
+    "data": {
+      "node_count": 54,
+      "edge_count": 104,
+      "node_by_type": {
+        "structure": 45,
+        "flow": 4,
+        "artifact": 5
+      },
+      "edge_by_relation": {
+        "depends_on": 54,
+        "references": 16,
+        "produces": 20,
+        "feedback_to": 4,
+        "evaluated_by": 2,
+        "cross_ref": 8
+      }
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:33.849Z",
+    "case": "CASE_QUERY",
+    "step": "2_intent_tensor",
+    "data": {
+      "source": "autonomous",
+      "alpha": 0.5,
+      "confidence": 0,
+      "dimensions": {
+        "stability": 0.5,
+        "exploration": 0.5,
+        "completeness": 0.5,
+        "coherence": 0.5,
+        "expression": 0.5,
+        "expansion": 0.5,
+        "importance": 0.5
+      },
+      "computed_at": "2026-03-03T03:27:33.849Z"
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:33.850Z",
+    "case": "CASE_QUERY",
+    "step": "3_reasoning_summary",
+    "data": {
+      "gaps_count": 9,
+      "gaps_types": [
+        "artifact_graph_snapshot: output_no_consumer",
+        "artifact_behavior_record: output_no_consumer",
+        "artifact_behavior_record: output_no_consumer",
+        "artifact_reasoning_report: output_no_consumer",
+        "artifact_intent_snapshot: output_no_consumer",
+        "artifact_event_log: output_no_consumer",
+        "artifact_behavior_record: output_no_consumer",
+        "mod_dashboard: isolated_node",
+        "emergent_behavior_deduplicator: isolated_node"
+      ],
+      "composition_candidates_count": 0,
+      "emergent_skills": [
+        {
+          "name": "artifact_consumer_hub",
+          "confidence": 0.92,
+          "review_status": "pending"
+        },
+        {
+          "name": "mod_dashboard_connector",
+          "confidence": 0.85,
+          "review_status": "pending"
+        },
+        {
+          "name": "emergent_behavior_dedup_router",
+          "confidence": 0.78,
+          "review_status": "pending"
+        }
+      ],
+      "summary_signals": {
+        "completeness_signal": 0.467,
+        "exploration_space": 0.18,
+        "expansion_potential": 0,
+        "evolution_pressure": 0
+      }
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:33.850Z",
+    "case": "CASE_QUERY",
+    "step": "4_node_layer_reasoning",
+    "data": {
+      "id": "layer_reasoning",
+      "type": "structure",
+      "neighbor_count": 8,
+      "neighbors": [
+        "layer_object (structure)",
+        "layer_intent (structure)",
+        "mod_gap_detection (structure)",
+        "mod_composition (structure)",
+        "mod_evolution (structure)",
+        "mod_emergence (structure)",
+        "mod_reasoning_engine (structure)",
+        "mod_world_graph (structure)"
+      ]
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:33.851Z",
+    "case": "CASE_QUERY",
+    "step": "4_node_mod_reasoning_engine",
+    "data": {
+      "id": "mod_reasoning_engine",
+      "type": "structure",
+      "neighbor_count": 11,
+      "neighbors": [
+        "layer_reasoning (structure)",
+        "mod_gap_detection (structure)",
+        "mod_composition (structure)",
+        "mod_evolution (structure)",
+        "mod_emergence (structure)",
+        "artifact_reasoning_report (artifact)",
+        "mod_intent_engine (structure)",
+        "api_reasoning (structure)",
+        "flow_self_evolution (flow)",
+        "layer_object (structure)",
+        "mod_world_graph (structure)"
+      ]
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:33.851Z",
+    "case": "CASE_QUERY",
+    "step": "4_node_artifact_reasoning_report",
+    "data": {
+      "id": "artifact_reasoning_report",
+      "type": "artifact",
+      "neighbor_count": 2,
+      "neighbors": [
+        "mod_reasoning_engine (structure)",
+        "emergent_artifact_consumer_hub (structure)"
+      ]
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:33.853Z",
+    "case": "CASE_QUERY",
+    "step": "5_emergent_nodes",
+    "data": {
+      "count": 7,
+      "nodes": [
+        {
+          "id": "emergent_artifact_analyzer",
+          "structure_type": "emergent_skill",
+          "confidence": 0.92,
+          "source": "emergence_suggestion",
+          "iteration": 1
+        },
+        {
+          "id": "emergent_dashboard_connector",
+          "structure_type": "emergent_skill",
+          "confidence": 0.88,
+          "source": "emergence_suggestion",
+          "iteration": 1
+        },
+        {
+          "id": "emergent_feedback_loop_emitter",
+          "structure_type": "emergent_skill",
+          "confidence": 0.72,
+          "source": "emergence_suggestion",
+          "iteration": 1
+        },
+        {
+          "id": "emergent_behavior_deduplicator",
+          "structure_type": "emergent_skill",
+          "confidence": 0.75,
+          "source": "emergence_suggestion",
+          "iteration": 2
+        },
+        {
+          "id": "emergent_artifact_consumer_hub",
+          "structure_type": "emergent_skill",
+          "confidence": 0.92,
+          "source": "emergence_suggestion",
+          "iteration": 3
+        },
+        {
+          "id": "emergent_mod_dashboard_connector",
+          "structure_type": "emergent_skill",
+          "confidence": 0.85,
+          "source": "emergence_suggestion",
+          "iteration": 3
+        },
+        {
+          "id": "emergent_behavior_dedup_integrator",
+          "structure_type": "emergent_skill",
+          "confidence": 0.78,
+          "source": "emergence_suggestion",
+          "iteration": 3
+        }
+      ]
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:33.853Z",
+    "case": "CASE_QUERY",
+    "step": "6_composition_edges",
+    "data": {
+      "count": 13,
+      "sample": [
+        {
+          "id": "comp_layer_object_layer_reasoning",
+          "from": "layer_object",
+          "to": "layer_reasoning",
+          "relation": "produces",
+          "match_score": 1
+        },
+        {
+          "id": "comp_layer_object_mod_world_graph",
+          "from": "layer_object",
+          "to": "mod_world_graph",
+          "relation": "produces",
+          "match_score": 1
+        },
+        {
+          "id": "comp_layer_object_mod_statistics",
+          "from": "layer_object",
+          "to": "mod_statistics",
+          "relation": "produces",
+          "match_score": 1
+        },
+        {
+          "id": "comp_layer_object_mod_gap_detection",
+          "from": "layer_object",
+          "to": "mod_gap_detection",
+          "relation": "produces",
+          "match_score": 1
+        },
+        {
+          "id": "comp_layer_object_mod_reasoning_engine",
+          "from": "layer_object",
+          "to": "mod_reasoning_engine",
+          "relation": "produces",
+          "match_score": 1
+        }
+      ]
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:52.725Z",
+    "case": "CASE_MUTATION",
+    "step": "1_baseline",
+    "data": {
+      "node_count": 54,
+      "edge_count": 104,
+      "intent_completeness": 0.5,
+      "intent_exploration": 0.5,
+      "signals": {
+        "completeness_signal": 0.467,
+        "exploration_space": 0.18,
+        "expansion_potential": 0,
+        "evolution_pressure": 0
+      },
+      "gaps_count": 9,
+      "gaps": [
+        "artifact_graph_snapshot: output_no_consumer",
+        "artifact_behavior_record: output_no_consumer",
+        "artifact_behavior_record: output_no_consumer",
+        "artifact_reasoning_report: output_no_consumer",
+        "artifact_intent_snapshot: output_no_consumer",
+        "artifact_event_log: output_no_consumer",
+        "artifact_behavior_record: output_no_consumer",
+        "mod_dashboard: isolated_node",
+        "emergent_behavior_deduplicator: isolated_node"
+      ],
+      "composition_count": 0
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:52.726Z",
+    "case": "CASE_MUTATION",
+    "step": "2_add_dashboard_node",
+    "data": {
+      "result": {
+        "error": "graph_error",
+        "message": "Node already exists: mod_dashboard"
+      }
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:52.727Z",
+    "case": "CASE_MUTATION",
+    "step": "3_add_edges",
+    "data": {
+      "added_edges": 6,
+      "errors": [],
+      "edges_detail": [
+        "artifact_reasoning_report → mod_dashboard (produces)",
+        "artifact_intent_snapshot → mod_dashboard (produces)",
+        "artifact_graph_snapshot → mod_dashboard (produces)",
+        "artifact_behavior_record → mod_dashboard (produces)",
+        "artifact_event_log → mod_dashboard (produces)",
+        "mod_dashboard → layer_runtime (references)"
+      ]
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:27:52.755Z",
+    "case": "CASE_MUTATION",
+    "step": "4_event_result",
+    "data": {
+      "status": "processed",
+      "route": "rule",
+      "behavior_records": [
+        "evt_dashboard_added_1772508472727:1"
+      ],
+      "intent_updated": true,
+      "law_check": {
+        "passed": true,
+        "violations": []
+      },
+      "duration_ms": 27
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:28:13.705Z",
+    "case": "CASE_MUTATION",
+    "step": "5_reasoning_after",
+    "data": {
+      "gaps_count": 1,
+      "gaps": [
+        "emergent_behavior_deduplicator: isolated_node"
+      ],
+      "composition_count": 0,
+      "emergent_skills": [
+        {
+          "name": "emergent_behavior_bridge",
+          "confidence": 0.92
+        },
+        {
+          "name": "flow_structure_synthesizer",
+          "confidence": 0.78
+        },
+        {
+          "name": "composition_catalyst",
+          "confidence": 0.71
+        }
+      ],
+      "signals": {
+        "completeness_signal": 0.967,
+        "exploration_space": 0.18,
+        "expansion_potential": 0,
+        "evolution_pressure": 0
+      }
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:28:13.708Z",
+    "case": "CASE_MUTATION",
+    "step": "6_state_after",
+    "data": {
+      "node_count": 54,
+      "edge_count": 110,
+      "node_by_type": {
+        "structure": 45,
+        "flow": 4,
+        "artifact": 5
+      },
+      "edge_by_relation": {
+        "depends_on": 54,
+        "references": 17,
+        "produces": 25,
+        "feedback_to": 4,
+        "evaluated_by": 2,
+        "cross_ref": 8
+      },
+      "intent_source": "autonomous",
+      "intent_completeness": 0.967,
+      "intent_exploration": 0.18,
+      "intent_computed_at": "2026-03-03T03:27:52.755Z"
+    }
+  },
+  {
+    "timestamp": "2026-03-03T03:28:13.708Z",
+    "case": "CASE_MUTATION",
+    "step": "7_delta_summary",
+    "data": {
+      "nodes": "54 → 54 (+0)",
+      "edges": "104 → 110 (+6)",
+      "gaps": "9 → 1 (-8)",
+      "completeness_signal": "0.467 → 0.967 (↑)",
+      "exploration_space": "0.18 → 0.18 (→)",
+      "intent_completeness": "0.500 → 0.967",
+      "intent_exploration": "0.500 → 0.180"
+    }
+  }
+]

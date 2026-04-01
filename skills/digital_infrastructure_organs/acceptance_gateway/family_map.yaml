@@ -1,0 +1,122 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：acceptance_gateway
+# 器官钉：验收关卡（Human Interface #4）
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: acceptance_gateway
+  name: 验收关卡
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    验收关卡：质量验收和用户验收测试（Human Interface #4）。
+
+    核心能力：
+    1. 验证需求符合度
+    2. 执行用户验收测试（UAT）
+    3. 质量门禁检查
+    4. 收集用户反馈
+    5. 生成验收报告
+
+    人机协作点：
+    - 用户验收测试（产品经理、业务用户）
+    - 超时机制：48 小时
+    - 降级策略：自动通过 + 风险标记
+
+  # ─────────────────────────────────────────
+  # 家族成员（行械钉）
+  # ─────────────────────────────────────────
+  action_nails:
+    - id: validate_requirement_fulfillment
+      name: 验证需求符合度
+      atom: 判(evaluate, K·t·m → K·t·m)
+      description: 验证实现是否满足需求
+
+    - id: execute_uat
+      name: 执行用户验收测试
+      atom: 判(evaluate, C·t·f → K·t·m)
+      description: 执行 UAT（Human Interface #4）
+
+    - id: check_quality_gates
+      name: 质量门禁检查
+      atom: 判(evaluate, K·t·m → K·t·m)
+      description: 检查质量门禁标准
+
+    - id: collect_user_feedback
+      name: 收集用户反馈
+      atom: 保(preserve, K·t·m → K·t·m)
+      description: 收集用户反馈和改进建议
+
+    - id: generate_acceptance_report
+      name: 生成验收报告
+      atom: 生(create, K·t·m → L·t·f)
+      description: 生成验收报告
+
+  # ─────────────────────────────────────────
+  # 外部系统插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: uat_platform
+      slot_type: testing_platform
+      description: UAT 测试平台插槽
+      adapters:
+        - testlio
+        - usersnap
+        - usertesting
+        - browserstack
+
+    - slot_id: quality_gate
+      slot_type: quality_management
+      description: 质量门禁插槽
+      adapters:
+        - sonarqube
+        - codeclimate
+        - deepsource
+
+    - slot_id: feedback_tool
+      slot_type: feedback_collection
+      description: 反馈收集工具插槽
+      adapters:
+        - jira
+        - linear
+        - github_issues
+        - slack
+
+  # ─────────────────────────────────────────
+  # 人机协作配置
+  # ─────────────────────────────────────────
+  human_interface:
+    interface_id: HI-4
+    name: 用户验收测试
+    timeout: 48h
+    fallback_strategy: auto_pass_with_risk_flag
+    escalation:
+      - level: 1
+        role: product_manager
+        timeout: 24h
+      - level: 2
+        role: business_owner
+        timeout: 48h
+      - level: 3
+        action: auto_pass_with_risk_flag
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: quality
+      author: Vantle
+      stars: 3
+      usage: 代码质量审查
+    - skill_id: global-validation
+      author: FlorianRiquelme
+      usage: 综合验证
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,57 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：run_e2e_tests
+# 原子：判(evaluate, C·t·f → K·t·m)  执行端到端测试
+# 版本：S0.1-E0-A0-L1
+# 参考 skill: typescript-e2e-testing (bmad-labs)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: run_e2e_tests
+: action_nail
+  version: S0.1-E0-A0-L1
+  family: test_automation_engine
+
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: C·t·f → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+    description: 执行 E2E 测试（Playwright/Cypress）
+    input:
+      type: object
+      properties:
+        code_artifacts: { type: object }
+    output:
+      type: object
+      properties:
+        e2e_tests:
+          type: object
+          properties:
+            total: { type: integer }
+            passed: { type: integer }
+            failed: { type: integer }
+ duration: { type: number }
+            screenshots: { type: array }
+            videos: { type: array }
+            failures: { type: array }
+
+  implementation:
+    type: command_execution
+    commands:
+      - name: run_playwright
+        condition: ${e2e_framework == 'playwright'}
+        command: npx playwright test --reporter=json
+      - name: run_cypress
+        condition: ${e2e_framework == 'cypress'}
+        command: npx cypress run --reporter json
+
+  reference_skills:
+    - skill_id: typescript-e2e-testing
+      author: bmad-labs
+      stars: 1
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

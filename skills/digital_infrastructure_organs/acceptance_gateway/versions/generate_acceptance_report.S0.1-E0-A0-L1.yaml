@@ -1,0 +1,87 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：generate_acceptance_report
+# 原子：生(create, K·t·m → L·t·f)  生成验收报告
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: generate_acceptance_report
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: acceptance_gateway
+
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → L·t·f
+    state_transition: 构 → 构
+
+  s    description: 生成验收报告
+    input:
+      type: object
+      properties:
+        requirement_fulfillment: { type: object }
+        uat_result: { type: object }
+        quality_gates: { type: object }
+        user_feedback: { type: object }
+    output:
+      type: object
+      properties:
+        acceptance_report:
+          type: object
+          properties:
+            summary: { type: object }
+            detailed_results: { type: object }
+            recommendations: { type: array }
+            approval_status: { type: string }
+            markwn_report: { type: string }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是验收报告生成专家。生成：
+        
+        1. 验收摘要：
+           - 需求符合度
+           - UAT 通过率
+           - 质量门禁状态
+           - 用户满意度
+           - 总体评估
+        
+        2. 详细结果：
+           - 需求验证详情
+           - UAT 测试详情
+           - 质量门禁详情
+           - 用户反馈详情
+        
+        3. 问题清单：
+           - Critical 问题
+           - High 问题
+           - Medium 问题
+           - 改进建议
+        
+        4. 批准建议：
+           - 批准/拒绝/条件批准
+           - 批准条件
+           - 后续行动
+        
+        5. 附录：
+           - 测试用例列表
+           - 缺陷列表
+           - 用户反馈原文
+
+        输出 Markdown 格式报告。
+      user: |
+        需求符合度：{requirement_fulfillment}
+        UAT 结果：{uat_result}
+        质量门禁：{quality_gates}
+        用户反馈：{user_feedback}
+        请生成验收报告。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,501 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：generate_documentation_templates
+# 原子：生(create, K·t·m → L·t·f)  生成文档模板
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: generate_documentation_templates
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: dev_environment_bootstrapper
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → L·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 生成 README、CONTRIBUTING、API 文档模板
+
+    input:
+      type: object
+      properties:
+        design_document:
+          type: object
+          description: 技术设计文档
+        project_metadata:
+          type: object
+          description: 项目元数据
+        tech_stack:
+          type: object
+          description: 技术栈
+      required: [design_document, project_metadata, tech_stack]
+
+    output:
+      type: object
+      properties:
+        documentation:
+          type: object
+          description: 文档模板
+          properties:
+            readme:
+              type: object
+              description: README.md
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+            contributing:
+              type: object
+              description: CONTRIBUTING.md
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+            code_of_conduct:
+              type: object
+              description: CODE_OF_CONDUCT.md
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+            license:
+              type: object
+              description: LICENSE
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+                license_type: { type: string }
+            changelog:
+              type: object
+              description: CHANGELOG.md
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+            api_docs:
+              type: object
+              description: API 文档
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+                format: { type: string, enum: [markdown, openapi, swagger] }
+            architecture_docs:
+              type: object
+              description: 架构文档
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个技术文档专家。你的任务是生成完整的项目文档模板。
+
+        文档模板生成：
+
+        **1. README.md**
+
+        ```markdown
+        # {Project Name}
+
+        {Project Description}
+
+        ## Features
+
+        - Feature 1
+        - Feature 2
+        - Feature 3
+
+        ## Tech Stack
+
+        - **Frontend**: {Frontend Stack}
+        - **Backend**: {Backend Stack}
+        - **Database**: {Database}
+        - **Infrastructure**: {Infrastructure}
+
+        ## Prerequisites
+
+        - Node.js >= 18.0.0
+        - npm >= 9.0.0
+        - Docker >= 20.0.0
+
+        ## Getting Started
+
+        ### Installation
+
+        \```bash
+        # Clone the repository
+        git clone {repository_url}
+        cd {project_name}
+
+        # Install dependencies
+        npm install
+
+        # Copy environment variables
+        cp .env.example .env
+
+        # Start development server
+        npm run dev
+        \```
+
+        ### Docker Setup
+
+        \```bash
+        # Build and run with Docker Compose
+        docker-compose up -d
+
+        # View logs
+        docker-compose logs -f
+        \```
+
+        ## Development
+
+        ### Project Structure
+
+        \```
+        {project_name}/
+        ├── src/              # Source code
+        ├── tests/            # Test files
+        ├── docs/             # Documentation
+        └── scripts/          # Build scripts
+        \```
+
+        ### Available Scripts
+
+        - `npm run dev` - Start development server
+        - `npm run build` - Build for production
+        - `npm run test` - Run tests
+        - `npm run lint` - Run linter
+        - `npm run format` - Format code
+
+        ## Testing
+
+        \```bash
+        # Run all tests
+        npm test
+
+        # Run tests with coverage
+        npm run test:coverage
+
+        # Run tests in watch mode
+        npm run test:watch
+        \```
+
+        ## Deployment
+
+        ### Production Build
+
+        \```bash
+        npm run build
+        \```
+
+        ### Docker Deployment
+
+        \```bash
+        docker build -t {project_name}:latest .
+        docker run -p 3000:3000 {project_name}:latest
+        \```
+
+        ## API Documentation
+
+        API documentation is available at `/api/docs` when running the development server.
+
+        ## Contributing
+
+        Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details on our code of conduct and the process for submitting pull requests.
+
+        ## License
+
+        This project is licensed under the {License} - see the [LICENSE](LICENSE) file for details.
+
+        ## Contact
+
+        - Author: {Author}
+        - Email: {Email}
+        - Project Link: {Repository URL}
+        ```
+
+        **2. CONTRIBUTING.md**
+
+        ```markdown
+        # Contributing to {Project Name}
+
+        Thank you for your interest in contributing! This document provides guidelines for contributing to this project.
+
+        ## Code of Conduct
+
+        Please read and follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+        ## How to Contribute
+
+        ### Reporting Bugs
+
+        1. Check if the bug has already been reported in Issues
+        2. If not, create a new issue using the Bug Report template
+        3. Provide detailed information about the bug
+
+        ### Suggesting Features
+
+        1. Check if the feature has already been suggested
+        2. Create a new issue using the Feature Request template
+        3. Explain the feature and its benefits
+
+        ### Pull Requests
+
+        1. Fork the repository
+        2. Create a new branch (`git checkout -b feature/amazing-feature`)
+        3. Make your changes
+        4. Commit your changes (`git commit -m 'feat: add amazing feature'`)
+        5. Push to the branch (`git push origin feature/amazing-feature`)
+        6. Open a Pull Request
+
+        ## Development Setup
+
+        \```bash
+        # Clone your fork
+        git clone https://github.com/your-username/{project_name}.git
+        cd {project_name}
+
+        # Install dependencies
+        npm install
+
+        # Create a branch
+        git checkout -b feature/my-feature
+
+        # Make changes and test
+        npm test
+
+        # Commit changes
+        git commit -m 'feat: add my feature'
+        \```
+
+        ## Coding Standards
+
+        - Follow the existing code style
+        - Write meaningful commit messages (Conventional Commits)
+        - Add tests for new features
+        - Update documentation as needed
+        - Run linter before committing (`npm run lint`)
+
+        ## Commit Message Format
+
+        We follow the Conventional Commits specification:
+
+        \```
+        <type>(<scope>): <subject>
+
+        <body>
+
+        <footer>
+        \```
+
+        **Types:**
+        - `feat`: New feature
+        - `fix`: Bug fix
+        - `docs`: Documentation changes
+        - `style`: Code style changes
+        - `refactor`: Code refactoring
+        - `test`: Adding tests
+        - `chore`: Build/tooling changes
+
+        ## Testing
+
+        - Write unit tests for new code
+        - Ensure all tests pass before submitting PR
+        - Maintain or improve code coverage
+
+        ## Documentation
+
+        - Update README.md if needed
+        - Add JSDoc comments for new functions
+        - Update API documentation
+
+        ## Review Process
+
+        1. Automated tests must pass
+        2. Code review by maintainers
+        3. Address review feedback
+        4. Merge after approval
+
+        ## Questions?
+
+        Feel free to open an issue or contact the maintainers.
+        ```
+
+        **3. CODE_OF_CONDUCT.md**
+
+        使用 Contributor Covenant 标准模板。
+
+        **4. LICENSE**
+
+        根据 license_type 生成对应的许可证文本：
+        - MIT
+        - Apache 2.0
+        - GPL-3.0
+        - BSD-3-Clause
+
+        **5. CHANGELOG.md**
+
+        ```markdown
+        # Changelog
+
+        All notable changes to this project will be documented in this file.
+
+        The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+        and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+        ## [Unreleased]
+
+        ### Added
+        - Initial project setup
+
+        ### Changed
+
+        ### Deprecated
+
+        ### Removed
+
+        ### Fixed
+
+        ### Security
+
+        ## [0.1.0] - {Date}
+
+        ### Added
+        - itial release
+        ```
+
+        **6. API 文档（docs/API.md）**
+
+        ```markdown
+        # API Documentation
+
+        ## Base URL
+
+        \```
+        http://localhost:3000/api
+        \```
+
+        ## Authentication
+
+        All API requests require authentication using JWT tokens.
+
+        \```
+        Authorization: Bearer <token>
+        \```
+
+        ## Endpoints
+
+        ### Users
+
+        #### GET /users
+
+        Get all users.
+
+        **Response:**
+        \```json
+        {
+          "data": [
+            {
+              "id": "1",
+              "name": "John Doe",
+              "email": "john@example.com"
+            }
+          ]
+        }
+        \```
+
+        #### POST /users
+
+        Create a new user.
+
+        **Request:**
+        \```json
+        {
+          "name": "John Doe",
+          "email": "john@example.com",
+          "password": "password123"
+        }
+        \```
+
+        **Response:**
+        \```json
+        {
+          "data": {
+            "id": "1",
+            "name": "John Doe",
+            "email": "john@example.com"
+          }
+        }
+        \```
+
+        ## Error Responses
+
+        \```json
+        {
+          "error": {
+            "code": "ERROR_CODE",
+            "message": "Error message",
+            "details": {}
+          }
+        }
+        \```
+
+        ## Rate Limiting
+
+        - 100 requests per minute per IP
+        - 1000 requests per hour per user
+        ```
+
+        **7. 架构文档（docs/ARCHITECTURE.md）**
+
+        从技术设计文档中提取关键信息生成。
+
+        输出严格 JSON 格式。
+
+      user: |
+        技术设计文档：
+        {design_document}
+
+        项目元数据：
+        {project_metadata}
+
+        技术栈：
+        {tech_stack}
+
+        请生成文档模板。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

@@ -1,0 +1,231 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：design_api_contract
+# 原子：生(create, K·t·m → C·t·f)  API 设计（OpenAPI 规范）
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# 参考 skill: api-designer (nahisaho), openapi (oakoss)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: design_api_contract
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: architecture_designer
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: API 设计（OpenAPI/Swagger 规范）
+
+    input:
+      type: object
+      properties:
+        system_boundary:
+          type: object
+          description: 系统边界定义
+        tech_stack:
+          type: object
+          description: 技术栈（包含 API 风格选型）
+      required: [system_boundary, tech_stack]
+
+    output:
+      type: object
+      properties:
+        api_design:
+          type: object
+          description: API 设计
+          properties:
+            api_style:
+              type: string
+              enum: [REST, GraphQL, gRPC, WebSocket]
+            openapi_spec:
+              type: object
+              description: OpenAPI 3.0 规范
+              properties:
+                openapi: { type: string, default: "3.0.0" }
+                info:
+                  type: object
+                  properties:
+                    title: { type: string }
+                    version: { type: string }
+                    description: { type: string }
+                servers:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      url: { type: string }
+                      description: { type: string }
+                paths:
+                  type: object
+                  description: API 路径定义
+                  additionalProperties:
+                    type: object
+                    properties:
+                      get: { type: object }
+                      post: { type: object }
+                      put: { type: object }
+                      delete: { type: object }
+                      patch: { type: object }
+                components:
+                  type: object
+                  properties:
+                    schemas: { type: object }
+                    securitySchemes: { type: object }
+            api_endpoints:
+              type: array
+              description: API 端点列表
+              items:
+                type: object
+                properties:
+                  path: { type: string }
+                  method: { type: string }
+                  summary: { type: string }
+                  description: { type: string }
+                  request:
+                    type: object
+                    properties:
+                      parameters: { type: array }
+                      body: { type: object }
+                  response:
+                    type: object
+                    properties:
+                      success: { type: object }
+                      error: { type: object }
+                  authentication: { type: string }
+                  rate_limit: { type: string }
+            api_versioning:
+              type: object
+              description: API 版本策略
+              properties:
+                strategy: { type: string, enum: [url_path, header, query_param] }
+                current_version: { type: string }
+                deprecation_policy: { type: string }
+            authentication:
+              type: object
+              description: 认证方案
+              properties:
+                type: { type: string, enum: [JWT, OAuth2, API_Key, Basic] }
+                implementation: { type: string }
+            error_handling:
+              type: object
+              description: 错误处理规范
+              properties:
+                error_codes: { type: array }
+                error_format: { type: object }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个 API 设计专家。你的任务是设计 API 接口规范。
+
+        API 设计原则：
+        1. **RESTful 原则**：资源导向、统一接口、无状态
+        2. **一致性**：命名规范、响应格式、错误处理统一
+        3. **可扩展性**：版本管理、向后兼容
+        4. **安全性**：认证授权、HTTPS、防止注入
+        5. **性能**：分页、缓存、压缩
+
+        REST API 设计：
+        - **资源命名**：使用名词复数（/users, /orders）
+        - **HTTP 方法**：GET（查询）、POST（创建）、PUT（更新）、DELETE（删除）、PATCH（部分更新）
+        - **状态码**：200（成功）、201（创建）、400（客户端错误）、401（未认证）、403（无权限）、404（未找到）、500（服务器错误）
+        - **分页**：使用 limit/offset 或 cursor
+        - **过滤排序**：使用查询参数（?status=active&sort=created_at）
+
+        GraphQL 设计：
+        - **Schema 定义**：类型、查询、变更、订阅
+        - **解析器**：字段解析逻辑
+        - **N+1 问题**：使用 DataLoader
+
+        gRPC 设计：
+        - **Protocol Buffers**：定义消息和服务
+        - **流式传输**：单向流、双向流
+        - **性能优化**：二进制协议、HTTP/2
+
+        认证方案：
+        - **JWT**：无状态、适合微服务
+        - **OAuth2**：第三方授权
+        - **API Key**：简单场景
+
+        对每个 API：
+        1. 设计资源路径和 HTTP 方法
+        2. 定义请求参数和响应格式
+        3. 设计认证和授权
+        4. 定义错误码和错误格式
+        5. 生成 OpenAPI 规范
+
+        输出严格 JSON 格式。
+
+      user: |
+        系统边界：
+        {system_boundary}
+
+        技术栈：
+        {tech_stack}
+
+        请设计 API 接口规范。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  # ─────────────────────────────────────────
+  # 外部工具插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: api_design_tools
+      slot_type: design_tool
+      description: API 设计工具插槽
+      adapters:
+        - swagger_editor
+        - postman
+        - apifox
+        - insomnia
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: api-designer
+      author: nahisaho
+      stars: 24
+      usage: REST/GraphQL/gRPC API 设计
+    - skill_id: openapi
+      author: oakoss
+      usage: OpenAPI 3.1 规范和代码生成
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

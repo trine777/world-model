@@ -1,0 +1,119 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：decompose_requirements
+# 原子：构(split, K·g·m → K·t·m)  需求拆解与分类
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: decompose_requirements
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_harvester
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 构
+    method: split
+    object: K·g·m → K·t·m
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 需求拆解与分类，梳理依赖关系
+
+    input:
+      type: object
+      properties:
+        clustered_requirements:
+          type: array
+          description: 聚类后的需求组
+      required: [clustered_requirements]
+
+    output:
+      type: object
+      properties:
+        decomposed_requirements:
+          type: array
+          description: 拆解后的需求列表
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+              category: { type: string, enum: [feature, enhancement, bugfix, technical_debt, infrastructure] }
+              scope: { type: string, enum: [frontend, backend, database, infrastructure, fullstack] }
+              dependencies:
+                type: array
+                items: { type: string }
+              blocked_by:
+                type: array
+                items: { type: string }
+              estimated_complexity: { type: string, enum: [trivial, simple, medium, complex, epic] }
+        dependency_graph:
+          type: object
+          description: 依赖关系图
+        stats:
+          type: object
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个需求工程专家。你的任务是将聚类后的需求进行拆解和分类。
+
+        拆解原则：
+        1. 单一职责：每个需求只做一件事
+        2. 可测试性：需求必须可验证
+     立性：尽量减少依赖
+        4. 粒度适中：不要太大也不要太小
+
+        分类维度：
+        - category: feature（新功能）、enhancement（增强）、bugfix（修复）、technical_debt（技术债）、infrastructure（基础设施）
+        - scope: frontend、backend、database、infrastructure、fullstack
+        - complexity: trivial（琐碎）、simple（简单）、medium（中等）、complex（复杂）、epic（史诗级）
+
+        依赖关系：
+        - dependencies: 该需求依赖哪些其他需求
+        - blocked_by: 该需求被哪些需求阻塞
+
+        输出严格 JSON 格式。
+
+      user: |
+        聚类后的需求组：
+        {clustered_requirements}
+
+        请对这些需求进行拆解、分类，并梳理依赖关系。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+
+  # ─────────────────────────────────────────
+  生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

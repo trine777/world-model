@@ -1,0 +1,23 @@
+nail:
+  id: recommend_optimizations
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: sentinel_healer
+  
+  signature:
+    description: recommend_optimizations
+    input: { type: object }
+    output: { type: object }
+  
+  implementation:
+    type: llm_call
+    prompt:
+      system: "你是监控和自动修复专家。"
+      user: "请执行 recommend_optimizations。"
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 5000
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

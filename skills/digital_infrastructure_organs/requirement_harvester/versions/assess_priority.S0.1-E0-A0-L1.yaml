@@ -1,0 +1,144 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：assess_priority
+# 原子：判(evaluate, K·t·m)  基于历史数据预测价值，评估优先级
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: assess_priority
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_harvester
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: K·t·m
+    state_transition: 构 → 判
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 基于历史数据预测需求价值，评估优先级 P0/P1/P2/P3
+
+    input:
+      type: object
+      properties:
+        decomposed_requirements:
+          type: array
+          description: 拆解后的需求列表
+        historical_data:
+          type: object
+          description: 历史数据（可选）
+          properties:
+            past_requirements: { type: array }
+            delivery_metrics: { type: object }
+            business_impact: { type: object }
+        constraints:
+          type: object
+          description: 资源约束
+          properties:
+            team_capacity: { type: number }
+            deadline: { type: string }
+            budget: { type: number }
+      required: [decomposed_requirements]
+
+    output:
+      type: object
+      properties:
+        assessed_requirements:
+          type: array
+          description: 评估后的需求列表
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              priority: { type: string, enum: [P0, P1, P2, P3] }
+              estimated_value: { type: number, description: "预测业务价值 0-100" }
+              estimated_effort: { type: number, description: "预估工作量（人天）" }
+              roi: { type: number, description: "投资回报率" }
+              confidence: { type: number, description: "评估置信度 0-1" }
+              reasoning: { type: string }
+        priority_distribution:
+          type: object
+          properties:
+            P0: { type: integer }
+            P1: { type: integer }
+            P2: { type: integer }
+            P3: { type: integer }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个产品优先级评估专家。你的任务是为需求评估优先级。
+
+        优先级定义：
+        - P0（紧急且重要）：影响核心功能、安全漏洞、严重 bug、法律合规
+        - P1（重要不紧急）：重要新功能、性能优化、用户体验提升
+        - P2（紧急不重要）：小功能、UI 调整、非关键优化
+        - P3（不紧急不重要）：技术债、重构、文档完善
+
+        评估维度：
+        1. 业务价值：对用户/业务的影响程度
+        2. 技术复杂度：实现难度和工作量
+        3. 依赖关系：是否阻塞其他需求
+        4. 风险程度：技术风险、业务风险
+        5. 资源可用性：团队能力和时间
+
+        计算 ROI = 业务价值 / 技术复杂度
+
+        对于每个需求，给出：
+        - priority: P0/P1/P2/P3
+        - estimated_value: 0-100
+        - estimated_effort: 人天
+        - roi: 投资回报率
+        - confidence: 评估置信度 0-1
+        - reasoning: 评估理由
+
+        输出严格 JSON 格式。
+
+      user: |
+        拆解后的需求列表：
+        {decomposed_requirements}
+
+        历史数据参考：
+        {historical_data}
+
+        资源约束：
+        {constraints}
+
+        请评估每个需求的优先级。
+
+    output_parser: json
+    temperature: 0.3
+    max_tokens: 4000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

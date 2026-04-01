@@ -1,0 +1,82 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：configure_service_communication
+# 原子：生(create, K·t·m → C·t·f)  配置服务通信
+# 版本：S0.1-E0-A0-L1
+# 参考 skill: api-integration-builder (jackspace)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: configure_service_communication
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: integration_orchestrator
+
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 配置服务间通信（REST/gRPC/消息队列）
+    input:
+      type: object
+      properties:
+        design_document: { type: object }
+        tech_stack: { type: object }
+    output:
+      type: object
+      properties:
+        service_communication:
+          type: object
+          properties:
+            rest_clients: { type: array }
+            grpc_services: { type: array }
+            message_queues: { type: array }
+            event_schemas: { type: array }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是服务通信配置专家。配置：
+        
+        1. REST 客户端：
+           - Axios/Fetch 配置
+           - 重试策略
+           - 超时设置
+           - 错误处理
+        
+        2. gRPC 服务：
+           - Proto 文件
+           - 服务定义
+           - 客户端/服务端配置
+        
+        3. 消息队列：
+           - RabbitMQ/Kafka 配置
+           - 生产者/消费者
+           - 消息格式
+           - 错误队列
+        
+        4. 事件驱动：
+           - 事件 Schema
+           - 发布/订阅
+           - 事件溯源
+
+        输出严格 JSON 格式。
+      user: |
+        设计文档：{design_document}
+        技术栈：{tech_stack}
+        请配置服务通信。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  reference_skills:
+    - skill_id: api-integration-builder
+      author: jackspace
+      stars: 9
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

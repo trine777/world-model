@@ -1,0 +1,50 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：release_chronicler
+# 器官钉：发布记录官
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: release_chronicler
+  name: 发布记录官
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    发布记录官：发布文档和变更记录管理。
+
+    核心能力：
+    1. 生成发布说明
+    2. 更新变更日志
+    3. 创建版本标签
+    4. 通知干系人
+    5. 归档发布产物
+
+  action_nails:
+    - id: generate_release_notes
+      name: 生成发布说明
+      atom: 生(create, K·t·m → L·t·f)
+    - id: update_changelog
+      name: 更新变更日志
+      atom: 变(transform, L·t·f → L·t·f)
+    - id: create_version_tag
+      name: 创建版本标签
+      atom: 生(create, K·t·m → C·t·f)
+    - id: notify_stakeholders
+      name: 通知干系人
+      atom: 变(transform, K·t·m → K·t·m)
+    - id: archive_release_artifacts
+      name: 归档发布产物
+      atom: 保(preserve, C·t·f → C·t·f)
+
+  external_slots:
+    - slot_id: version_control
+      adapters: [github, gitlab, bitbucket]
+    - slot_id: notification_system
+      adapters: [slack, email, teams]
+    - slot_id: artifact_repository
+      adapters: [artifactory, nexus, aws_s3]
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,891 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 技能索引 · Skill Index
+# 自动生成，勿手动编辑
+# Generated: 2026-02-25
+# Organs: 14 | Action Nails: 83 | SDLC Stages: 7
+# ═══════════════════════════════════════════════════════════════════════════
+
+# ─────────────────────────────────────────
+# 流水线拓扑（SDLC 执行顺序）
+# ─────────────────────────────────────────
+pipeline:
+  - stage: requirement_engineering
+    organs: [requirement_harvester, requirement_clarifier]
+  - stage: design
+    organs: [architecture_designer, solution_approver]
+  - stage: development
+    organs: [dev_environment_bootstrapper, code_forge]
+  - stage: integration
+    organs: [integration_orchestrator, test_automation_engine]
+  - stage: delivery
+    organs: [acceptance_gateway, deployment_conductor]
+  - stage: operations
+    organs: [sentinel_healer, incident_escalator]
+  - stage: evolution
+    organs: [release_chronicler, evolution_catalyst]
+
+# ─────────────────────────────────────────
+# 器官索引（14 organs）
+# ─────────────────────────────────────────
+organs:
+
+  # ═══════════════════════════════════════
+  # Stage: requirement_engineering
+  # ═══════════════════════════════════════
+
+  requirement_harvester:
+    name: 需求收割器
+    english: Requirement Harvester
+    stage: requirement_engineering
+    description: 多源需求采集、聚类、拆解、优先级评估、文档生成
+    upstream: [skill_retriever, external_feedback_systems]
+    downstream: [requirement_clarifier, architecture_designer]
+    human_interface: null
+    trigger_keywords: [需求, requirement, 采集, harvest, 用户反馈, feedback, 优先级, priority, 聚类, cluster, 拆解, decompose]
+    action_nails:
+      harvest_multi_source:
+        atom: 保/preserve
+        impl: plugin_orchestration
+        description: 从多源采集原始需求（用户反馈、日志挖掘、竞品监控、数据分析）
+        file: requirement_harvester/versions/harvest_multi_source.S0.1-E0-A0-L1.yaml
+      cluster_requirements:
+        atom: 构/group
+        impl: llm_call
+        description: 自动聚类相似需求，提取实体关系
+        file: requirement_harvester/versions/cluster_requirements.S0.1-E0-A0-L1.yaml
+      decompose_requirements:
+        atom: 构/split
+        impl: llm_call
+        description: 需求拆解与分类，梳理依赖关系
+        file: requirement_harvester/versions/decompose_requirements.S0.1-E0-A0-L1.yaml
+      assess_priority:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 基于历史数据预测需求价值，评估优先级 P0-P3
+        file: requirement_harvester/versions/assess_priority.S0.1-E0-A0-L1.yaml
+      generate_requirement_doc:
+        atom: 生/create
+        impl: llm_call
+        description: 生成结构化需求文档和排期计划
+        file: requirement_harvester/versions/generate_requirement_doc.S0.1-E0-A0-L1.yaml
+    organ_file: requirement_harvester/versions/requirement_harvester.S0.1-E0-A0-L1.yaml
+    family_file: requirement_harvester/family_map.yaml
+
+  requirement_clarifier:
+    name: 需求澄清器
+    english: Requirement Clarifier
+    stage: requirement_engineering
+    description: 歧义检测、澄清问题生成、人类交互验证、冲突检测、超时降级
+    upstream: [requirement_harvester]
+    downstream: [architecture_designer]
+    human_interface: { id: HI-1, timeout: 24h, description: 需求澄清 }
+    trigger_keywords: [澄清, clarify, 歧义, ambiguity, 冲突, conflict, 验证, validate, 需求确认]
+    action_nails:
+      detect_ambiguity:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 识别歧义需求（置信度 < 0.7）
+        file: requirement_clarifier/versions/detect_ambiguity.S0.1-E0-A0-L1.yaml
+      generate_clarification:
+        atom: 生/create
+        impl: llm_call
+        description: 生成结构化澄清问题
+        file: requirement_clarifier/versions/generate_clarification.S0.1-E0-A0-L1.yaml
+      validate_human_input:
+        atom: 判/evaluate
+        impl: hybrid
+        description: 验证人类输入（schema + 合理性 + 安全性）
+        file: requirement_clarifier/versions/validate_human_input.S0.1-E0-A0-L1.yaml
+      detect_conflict:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 冲突检测：新需求 vs 已有需求
+        file: requirement_clarifier/versions/detect_conflict.S0.1-E0-A0-L1.yaml
+      fallback_default_priority:
+        atom: 保/preserve
+        impl: rule_based
+        description: 降级策略：超时使用默认优先级
+        file: requirement_clarifier/versions/fallback_default_priority.S0.1-E0-A0-L1.yaml
+    organ_file: requirement_clarifier/versions/requirement_clarifier.S0.1-E0-A0-L1.yaml
+    family_file: requirement_clarifier/family_map.yaml
+
+  # ═══════════════════════════════════════
+  # Stage: design
+  # ═══════════════════════════════════════
+
+  architecture_designer:
+    name: 架构设计器
+    english: Architecture Designer
+    stage: design
+    description: 系统边界分析、技术选型、数据库设计、API设计、NFR方案、候选方案组装、设计文档生成
+    upstream: [requirement_harvester, requirement_clarifier]
+    downstream: [solution_approver, dev_environment_bootstrapper]
+    human_interface: null
+    trigger_keywords: [架构, architecture, 设计, design, 技术选型, tech stack, 数据库, database, API, NFR, 方案]
+    action_nails:
+      analyze_system_boundary:
+        atom: 构/split
+        impl: llm_call
+        description: 系统边界划分与模块拆分
+        file: architecture_designer/versions/analyze_system_boundary.S0.1-E0-A0-L1.yaml
+      select_tech_stack:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 技术选型（性能/成本/团队能力多维评估）
+        file: architecture_designer/versions/select_tech_stack.S0.1-E0-A0-L1.yaml
+      design_database_schema:
+        atom: 生/create
+        impl: llm_call
+        description: 数据库设计（ER图、表结构、索引、分库分表、DDL）
+        file: architecture_designer/versions/design_database_schema.S0.1-E0-A0-L1.yaml
+      design_api_contract:
+        atom: 生/create
+        impl: llm_call
+        description: API 设计（OpenAPI/Swagger 规范）
+        file: architecture_designer/versions/design_api_contract.S0.1-E0-A0-L1.yaml
+      design_nfr_strategy:
+        atom: 生/create
+        impl: llm_call
+        description: 非功能性需求方案设计：性能、安全、扩展性、数据迁移
+        file: architecture_designer/versions/design_nfr_strategy.S0.1-E0-A0-L1.yaml
+      compose_candidate_solutions:
+        atom: 构/compose
+        impl: llm_call
+        description: 组装多个候选方案，提供推荐理由
+        file: architecture_designer/versions/compose_candidate_solutions.S0.1-E0-A0-L1.yaml
+      generate_design_doc:
+        atom: 生/create
+        impl: llm_call
+        description: 生成完整的技术设计文档（Markdown 格式）
+        file: architecture_designer/versions/generate_design_doc.S0.1-E0-A0-L1.yaml
+    organ_file: architecture_designer/versions/architecture_designer.S0.1-E0-A0-L1.yaml
+    family_file: architecture_designer/family_map.yaml
+
+  solution_approver:
+    name: 方案审批器
+    english: Solution Approver
+    stage: design
+    description: 技术方案审查、需求符合度验证、干系人反馈收集、审批决策生成
+    upstream: [architecture_designer]
+    downstream: [dev_environment_bootstrapper]
+    human_interface: { id: HI-2, timeout: 48h, description: 方案审批 }
+    trigger_keywords: [审批, approve, 审查, review, 方案, solution, 干系人, stakeholder, 决策, decision]
+    action_nails:
+      review_technical_design:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 审查技术设计文档的完整性、可行性、风险
+        file: solution_approver/versions/review_technical_design.S0.1-E0-A0-L1.yaml
+      validate_requirement_alignment:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 验证技术方案是否满足需求和约束
+        file: solution_approver/versions/validate_requirement_alignment.S0.1-E0-A0-L1.yaml
+      collect_stakeholder_feedback:
+        atom: 保/preserve
+        impl: human_interface
+        description: 收集技术负责人、产品经理、架构师的反馈（Human Interface #2）
+        file: solution_approver/versions/collect_stakeholder_feedback.S0.1-E0-A0-L1.yaml
+      make_approval_decision:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 综合评审结果，生成审批决策（批准/拒绝/条件批准）
+        file: solution_approver/versions/make_approval_decision.S0.1-E0-A0-L1.yaml
+    organ_file: solution_approver/versions/solution_approver.S0.1-E0-A0-L1.yaml
+    family_file: solution_approver/family_map.yaml
+
+  # ═══════════════════════════════════════
+  # Stage: development
+  # ═══════════════════════════════════════
+
+  dev_environment_bootstrapper:
+    name: 开发环境引导器
+    english: Dev Environment Bootstrapper
+    stage: development
+    description: 项目脚手架生成、容器化配置、CI/CD流水线、开发工具、版本控制、文档模板
+    upstream: [solution_approver, architecture_designer]
+    downstream: [code_forge]
+    human_interface: null
+    trigger_keywords: [环境, environment, 脚手架, scaffold, Docker, CI/CD, 初始化, bootstrap, 配置, setup]
+    action_nails:
+      generate_project_scaffold:
+        atom: 生/create
+        impl: llm_call
+        description: 生成项目目录结构和基础配置文件
+        file: dev_environment_bootstrapper/versions/generate_project_scaffold.S0.1-E0-A0-L1.yaml
+      setup_containerization:
+        atom: 生/create
+        impl: llm_call
+        description: 生成 Dockerfile、Docker Compose 配置
+        file: dev_environment_bootstrapper/versions/setup_containerization.S0.1-E0-A0-L1.yaml
+      configure_cicd_pipeline:
+        atom: 生/create
+        impl: llm_call
+        description: 生成 CI/CD 配置文件（GitHub Actions、GitLab CI、Jenkins）
+        file: dev_environment_bootstrapper/versions/configure_cicd_pipeline.S0.1-E0-A0-L1.yaml
+      setup_dev_tools:
+        atom: 生/create
+        impl: llm_call
+        description: 配置代码质量工具（ESLint、Prettier、测试框架）
+        file: dev_environment_bootstrapper/versions/setup_dev_tools.S0.1-E0-A0-L1.yaml
+      initialize_version_control:
+        atom: 生/create
+        impl: llm_call
+        description: 初始化 Git 仓库、配置 .gitignore、分支策略
+        file: dev_environment_bootstrapper/versions/initialize_version_control.S0.1-E0-A0-L1.yaml
+      generate_documentation_templates:
+        atom: 生/create
+        impl: llm_call
+        description: 生成 README、CONTRIBUTING、API 文档模板
+        file: dev_environment_bootstrapper/versions/generate_documentation_templates.S0.1-E0-A0-L1.yaml
+    organ_file: dev_environment_bootstrapper/versions/dev_environment_bootstrapper.S0.1-E0-A0-L1.yaml
+    family_file: dev_environment_bootstrapper/family_map.yaml
+
+  code_forge:
+    name: 代码锻造炉
+    english: Code Forge
+    stage: development
+    description: AI辅助代码生成、业务逻辑实现、单元测试、代码审查、重构、性能优化、文档生成
+    upstream: [dev_environment_bootstrapper, architecture_designer]
+    downstream: [integration_orchestrator, test_automation_engine]
+    human_interface: { id: HI-3, timeout: 72h, description: 代码实现 }
+    trigger_keywords: [代码, code, 编码, coding, 实现, implement, 测试, test, 重构, refactor, 审查, review, 生成, generate]
+    action_nails:
+      generate_code_skeleton:
+        atom: 生/create
+        impl: llm_call
+        description: 生成模型、控制器、服务、组件的代码骨架
+        file: code_forge/versions/generate_code_skeleton.S0.1-E0-A0-L1.yaml
+      implement_business_logic:
+        atom: 生/create
+        impl: hybrid
+        description: 实现核心业务逻辑代码（AI 生成 + Human Interface #3）
+        file: code_forge/versions/implement_business_logic.S0.1-E0-A0-L1.yaml
+      generate_unit_tests:
+        atom: 生/create
+        impl: llm_call
+        description: 为代码生成单元测试
+        file: code_forge/versions/generate_unit_tests.S0.1-E0-A0-L1.yaml
+      review_code_quality:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 审查代码质量、发现问题
+        file: code_forge/versions/review_code_quality.S0.1-E0-A0-L1.yaml
+      refactor_code:
+        atom: 变/transform
+        impl: llm_call
+        description: 根据审查结果重构代码
+        file: code_forge/versions/refactor_code.S0.1-E0-A0-L1.yaml
+      optimize_performance:
+        atom: 变/transform
+        impl: llm_call
+        description: 性能优化（算法、数据结构、查询）
+        file: code_forge/versions/optimize_performance.S0.1-E0-A0-L1.yaml
+      generate_code_documentation:
+        atom: 生/create
+        impl: llm_call
+        description: 生成代码注释和文档
+        file: code_forge/versions/generate_code_documentation.S0.1-E0-A0-L1.yaml
+      validate_code_standards:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 验证代码是否符合团队规范
+        file: code_forge/versions/validate_code_standards.S0.1-E0-A0-L1.yaml
+    organ_file: code_forge/versions/code_forge.S0.1-E0-A0-L1.yaml
+    family_file: code_forge/family_map.yaml
+
+  # ═══════════════════════════════════════
+  # Stage: integration
+  # ═══════════════════════════════════════
+
+  integration_orchestrator:
+    name: 集成编排器
+    english: Integration Orchestrator
+    stage: integration
+    description: 服务间通信配置、API网关、服务发现、负载均衡、断路器、分布式追踪
+    upstream: [code_forge, architecture_designer]
+    downstream: [test_automation_engine]
+    human_interface: null
+    trigger_keywords: [集成, integration, 服务, service, API网关, gateway, 负载均衡, load balancing, 断路器, circuit breaker, 追踪, tracing]
+    action_nails:
+      configure_service_communication:
+        atom: 生/create
+        impl: llm_call
+        description: 配置服务间通信（REST/gRPC/消息队列）
+        file: integration_orchestrator/versions/configure_service_communication.S0.1-E0-A0-L1.yaml
+      setup_api_gateway:
+        atom: 生/create
+        impl: llm_call
+        description: 配置 API 网关（路由、认证、限流）
+        file: integration_orchestrator/versions/setup_api_gateway.S0.1-E0-A0-L1.yaml
+      configure_service_discovery:
+        atom: 生/create
+        impl: llm_call
+        description: 配置服务发现和注册（Consul/Eureka/Nacos）
+        file: integration_orchestrator/versions/configure_service_discovery.S0.1-E0-A0-L1.yaml
+      setup_load_balancing:
+        atom: 生/create
+        impl: llm_call
+        description: 配置负载均衡策略
+        file: integration_orchestrator/versions/setup_load_balancing.S0.1-E0-A0-L1.yaml
+      implement_circuit_breaker:
+        atom: 生/create
+        impl: llm_call
+        description: 实现断路器和降级策略
+        file: integration_orchestrator/versions/implement_circuit_breaker.S0.1-E0-A0-L1.yaml
+      configure_distributed_tracing:
+        atom: 生/create
+        impl: llm_call
+        description: 配置分布式追踪（Jaeger/Zipkin）
+        file: integration_orchestrator/versions/configure_distributed_tracing.S0.1-E0-A0-L1.yaml
+    organ_file: integration_orchestrator/versions/integration_orchestrator.S0.1-E0-A0-L1.yaml
+    family_file: integration_orchestrator/family_map.yaml
+
+  test_automation_engine:
+    name: 测试自动化引擎
+    english: Test Automation Engine
+    stage: integration
+    description: 单元测试、集成测试、E2E测试、性能测试、安全测试、测试报告、覆盖率分析
+    upstream: [code_forge, integration_orchestrator]
+    downstream: [acceptance_gateway]
+    human_interface: null
+    trigger_keywords: [测试, test, 单元测试, unit test, 集成测试, integration test, E2E, 性能测试, performance, 安全测试, security, 覆盖率, coverage]
+    action_nails:
+      run_unit_tests:
+        atom: 判/evaluate
+        impl: command_execution
+        description: 执行单元测试并收集结果
+        file: test_automation_engine/versions/run_unit_tests.S0.1-E0-A0-L1.yaml
+      run_integration_tests:
+        atom: 判/evaluate
+        impl: command_execution
+        description: 执行集成测试
+        file: test_automation_engine/versions/run_integration_tests.S0.1-E0-A0-L1.yaml
+      run_e2e_tests:
+        atom: 判/evaluate
+        impl: command_execution
+        description: 执行 E2E 测试（Playwright/Cypress）
+        file: test_automation_engine/versions/run_e2e_tests.S0.1-E0-A0-L1.yaml
+      run_performance_tests:
+        atom: 判/evaluate
+        impl: command_execution
+        description: 执行性能测试和负载测试
+        file: test_automation_engine/versions/run_performance_tests.S0.1-E0-A0-L1.yaml
+      run_security_tests:
+        atom: 判/evaluate
+        impl: command_execution
+        description: 执行安全扫描和漏洞检测
+        file: test_automation_engine/versions/run_security_tests.S0.1-E0-A0-L1.yaml
+      generate_test_report:
+        atom: 生/create
+        impl: llm_call
+        description: 生成测试报告和覆盖率报告
+        file: test_automation_engine/versions/generate_test_report.S0.1-E0-A0-L1.yaml
+      analyze_test_coverage:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 分析代码覆盖率并提供改进建议
+        file: test_automation_engine/versions/analyze_test_coverage.S0.1-E0-A0-L1.yaml
+    organ_file: test_automation_engine/versions/test_automation_engine.S0.1-E0-A0-L1.yaml
+    family_file: test_automation_engine/family_map.yaml
+
+  # ═══════════════════════════════════════
+  # Stage: delivery
+  # ═══════════════════════════════════════
+
+  acceptance_gateway:
+    name: 验收关卡
+    english: Acceptance Gateway
+    stage: delivery
+    description: 需求符合度验证、用户验收测试(UAT)、质量门禁检查、用户反馈收集、验收报告生成
+    upstream: [test_automation_engine, code_forge]
+    downstream: [deployment_conductor]
+    human_interface: { id: HI-4, timeout: 48h, description: 用户验收测试 }
+    trigger_keywords: [验收, acceptance, UAT, 质量门禁, quality gate, 用户反馈, user feedback, 验证, validate, 报告, report]
+    action_nails:
+      validate_requirement_fulfillment:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 验证实现是否满足需求
+        file: acceptance_gateway/versions/validate_requirement_fulfillment.S0.1-E0-A0-L1.yaml
+      execute_uat:
+        atom: 判/evaluate
+        impl: human_interface
+        description: 执行用户验收测试（Human Interface #4）
+        file: acceptance_gateway/versions/execute_uat.S0.1-E0-A0-L1.yaml
+      check_quality_gates:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 检查质量门禁标准
+        file: acceptance_gateway/versions/check_quality_gates.S0.1-E0-A0-L1.yaml
+      collect_user_feedback:
+        atom: 保/preserve
+        impl: llm_call
+        description: 收集用户反馈和改进建议
+        file: acceptance_gateway/versions/collect_user_feedback.S0.1-E0-A0-L1.yaml
+      generate_acceptance_report:
+        atom: 生/create
+        impl: llm_call
+        description: 生成验收报告
+        file: acceptance_gateway/versions/generate_acceptance_report.S0.1-E0-A0-L1.yaml
+    organ_file: acceptance_gateway/versions/acceptance_gateway.S0.1-E0-A0-L1.yaml
+    family_file: acceptance_gateway/family_map.yaml
+
+  deployment_conductor:
+    name: 部署指挥官
+    english: Deployment Conductor
+    stage: delivery
+    description: 构建部署包、部署到预发布/生产环境、烟雾测试、健康检查、回滚机制
+    upstream: [acceptance_gateway]
+    downstream: [sentinel_healer, release_chronicler]
+    human_interface: null
+    trigger_keywords: [部署, deploy, 发布, release, 回滚, rollback, 健康检查, health check, 烟雾测试, smoke test, 生产, production, staging]
+    action_nails:
+      build_deployment_package:
+        atom: 生/create
+        impl: command_execution
+        description: 构建部署包
+        file: deployment_conductor/versions/build_deployment_package.S0.1-E0-A0-L1.yaml
+      deploy_to_staging:
+        atom: 变/transform
+        impl: command_execution
+        description: 部署到预发布环境
+        file: deployment_conductor/versions/deploy_to_staging.S0.1-E0-A0-L1.yaml
+      run_smoke_tests:
+        atom: 判/evaluate
+        impl: command_execution
+        description: 执行烟雾测试
+        file: deployment_conductor/versions/run_smoke_tests.S0.1-E0-A0-L1.yaml
+      deploy_to_production:
+        atom: 变/transform
+        impl: command_execution
+        description: 部署到生产环境
+        file: deployment_conductor/versions/deploy_to_production.S0.1-E0-A0-L1.yaml
+      perform_health_check:
+        atom: 判/evaluate
+        impl: command_execution
+        description: 健康检查
+        file: deployment_conductor/versions/perform_health_check.S0.1-E0-A0-L1.yaml
+      execute_rollback:
+        atom: 变/transform
+        impl: command_execution
+        description: 执行回滚
+        file: deployment_conductor/versions/execute_rollback.S0.1-E0-A0-L1.yaml
+    organ_file: deployment_conductor/versions/deployment_conductor.S0.1-E0-A0-L1.yaml
+    family_file: deployment_conductor/family_map.yaml
+
+  # ═══════════════════════════════════════
+  # Stage: operations
+  # ═══════════════════════════════════════
+
+  sentinel_healer:
+    name: 哨兵治愈师
+    english: Sentinel Healer
+    stage: operations
+    description: 监控配置、告警设置、异常检测、自动修复、健康报告、性能优化建议
+    upstream: [deployment_conductor]
+    downstream: [incident_escalator, evolution_catalyst]
+    human_interface: null
+    trigger_keywords: [监控, monitor, 告警, alert, 异常, anomaly, 修复, heal, 健康, health, 优化, optimize]
+    action_nails:
+      configure_monitoring:
+        atom: 生/create
+        impl: llm_call
+        description: 配置监控指标
+        file: sentinel_healer/versions/configure_monitoring.S0.1-E0-A0-L1.yaml
+      setup_alerting:
+        atom: 生/create
+        impl: llm_call
+        description: 设置告警规则
+        file: sentinel_healer/versions/setup_alerting.S0.1-E0-A0-L1.yaml
+      detect_anomalies:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 检测异常
+        file: sentinel_healer/versions/detect_anomalies.S0.1-E0-A0-L1.yaml
+      auto_heal:
+        atom: 变/transform
+        impl: llm_call
+        description: 自动修复
+        file: sentinel_healer/versions/auto_heal.S0.1-E0-A0-L1.yaml
+      generate_health_report:
+        atom: 生/create
+        impl: llm_call
+        description: 生成健康报告
+        file: sentinel_healer/versions/generate_health_report.S0.1-E0-A0-L1.yaml
+      recommend_optimizations:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 性能优化建议
+        file: sentinel_healer/versions/recommend_optimizations.S0.1-E0-A0-L1.yaml
+    organ_file: sentinel_healer/versions/sentinel_healer.S0.1-E0-A0-L1.yaml
+    family_file: sentinel_healer/family_map.yaml
+
+  incident_escalator:
+    name: 事件升级器
+    english: Incident Escalator
+    stage: operations
+    description: 故障检测、严重性评估、事件工单创建、升级通知、事件报告生成
+    upstream: [sentinel_healer]
+    downstream: [evolution_catalyst]
+    human_interface: null
+    trigger_keywords: [事件, incident, 故障, fault, 升级, escalate, 通知, notify, 严重性, severity, 工单, ticket]
+    action_nails:
+      detect_incident:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 检测故障
+        file: incident_escalator/versions/detect_incident.S0.1-E0-A0-L1.yaml
+      assess_severity:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 评估严重性
+        file: incident_escalator/versions/assess_severity.S0.1-E0-A0-L1.yaml
+      create_incident_ticket:
+        atom: 生/create
+        impl: llm_call
+        description: 创建事件工单
+        file: incident_escalator/versions/create_incident_ticket.S0.1-E0-A0-L1.yaml
+      escalate_notification:
+        atom: 变/transform
+        impl: llm_call
+        description: 升级通知
+        file: incident_escalator/versions/escalate_notification.S0.1-E0-A0-L1.yaml
+      generate_incident_report:
+        atom: 生/create
+        impl: llm_call
+        description: 生成事件报告
+        file: incident_escalator/versions/generate_incident_report.S0.1-E0-A0-L1.yaml
+    organ_file: incident_escalator/versions/incident_escalator.S0.1-E0-A0-L1.yaml
+    family_file: incident_escalator/family_map.yaml
+
+  # ═══════════════════════════════════════
+  # Stage: evolution
+  # ═══════════════════════════════════════
+
+  release_chronicler:
+    name: 发布记录官
+    english: Release Chronicler
+    stage: evolution
+    description: 发布说明生成、变更日志更新、版本标签创建、干系人通知、发布产物归档
+    upstream: [deployment_conductor]
+    downstream: [evolution_catalyst]
+    human_interface: null
+    trigger_keywords: [发布, release, 变更日志, changelog, 版本, version, 标签, tag, 通知, notify, 归档, archive]
+    action_nails:
+      generate_release_notes:
+        atom: 生/create
+        impl: llm_call
+        description: 生成发布说明
+        file: release_chronicler/versions/generate_release_notes.S0.1-E0-A0-L1.yaml
+      update_changelog:
+        atom: 变/transform
+        impl: llm_call
+        description: 更新变更日志
+        file: release_chronicler/versions/update_changelog.S0.1-E0-A0-L1.yaml
+      create_version_tag:
+        atom: 生/create
+        impl: llm_call
+        description: 创建版本标签
+        file: release_chronicler/versions/create_version_tag.S0.1-E0-A0-L1.yaml
+      notify_stakeholders:
+        atom: 变/transform
+        impl: llm_call
+        description: 通知干系人
+        file: release_chronicler/versions/notify_stakeholders.S0.1-E0-A0-L1.yaml
+      archive_release_artifacts:
+        atom: 保/preserve
+        impl: llm_call
+        description: 归档发布产物
+        file: release_chronicler/versions/archive_release_artifacts.S0.1-E0-A0-L1.yaml
+    organ_file: release_chronicler/versions/release_chronicler.S0.1-E0-A0-L1.yaml
+    family_file: release_chronicler/family_map.yaml
+
+  evolution_catalyst:
+    name: 演进催化剂
+    english: Evolution Catalyst
+    stage: evolution
+    description: 技术债务分析、改进机会识别、重构建议、技术栈升级、架构演进规划、改进路线图
+    upstream: [release_chronicler, sentinel_healer, incident_escalator]
+    downstream: [requirement_harvester]
+    human_interface: null
+    trigger_keywords: [演进, evolution, 技术债务, tech debt, 重构, refactor, 升级, upgrade, 改进, improve, 路线图, roadmap]
+    action_nails:
+      analyze_technical_debt:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 分析技术债务
+        file: evolution_catalyst/versions/analyze_technical_debt.S0.1-E0-A0-L1.yaml
+      identify_improvement_opportunities:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 识别改进机会
+        file: evolution_catalyst/versions/identify_improvement_opportunities.S0.1-E0-A0-L1.yaml
+      generate_refactoring_suggestions:
+        atom: 生/create
+        impl: llm_call
+        description: 生成重构建议
+        file: evolution_catalyst/versions/generate_refactoring_suggestions.S0.1-E0-A0-L1.yaml
+      recommend_tech_stack_upgrades:
+        atom: 判/evaluate
+        impl: llm_call
+        description: 技术栈升级建议
+        file: evolution_catalyst/versions/recommend_tech_stack_upgrades.S0.1-E0-A0-L1.yaml
+      plan_architecture_evolution:
+        atom: 生/create
+        impl: llm_call
+        description: 架构演进规划
+        file: evolution_catalyst/versions/plan_architecture_evolution.S0.1-E0-A0-L1.yaml
+      generate_improvement_roadmap:
+        atom: 生/create
+        impl: llm_call
+        description: 生成改进路线图
+        file: evolution_catalyst/versions/generate_improvement_roadmap.S0.1-E0-A0-L1.yaml
+    organ_file: evolution_catalyst/versions/evolution_catalyst.S0.1-E0-A0-L1.yaml
+    family_file: evolution_catalyst/family_map.yaml
+
+# ─────────────────────────────────────────
+# 快速查找表
+# ─────────────────────────────────────────
+lookup:
+
+  # 按原子类型索引
+  by_atom:
+    保/preserve:
+      - harvest_multi_source          # requirement_harvester
+      - fallback_default_priority     # requirement_clarifier
+      - collect_user_feedback         # acceptance_gateway
+      - collect_stakeholder_feedback  # solution_approver
+      - archive_release_artifacts     # release_chronicler
+
+    生/create:
+      - cluster_requirements          # requirement_harvester  (注: family_map 标注为 构/group)
+      - generate_requirement_doc      # requirement_harvester
+      - generate_clarification        # requirement_clarifier
+      - design_database_schema        # architecture_designer
+      - design_api_contract           # architecture_designer
+      - design_nfr_strategy           # architecture_designer
+      - generate_design_doc           # architecture_designer
+      - generate_project_scaffold     # dev_environment_bootstrapper
+      - setup_containerization        # dev_environment_bootstrapper
+      - configure_cicd_pipeline       # dev_environment_bootstrapper
+      - setup_dev_tools               # dev_environment_bootstrapper
+      - initialize_version_control    # dev_environment_bootstrapper
+      - generate_documentation_templates  # dev_environment_bootstrapper
+      - generate_code_skeleton        # code_forge
+      - implement_business_logic      # code_forge
+      - generate_unit_tests           # code_forge
+      - generate_code_documentation   # code_forge
+      - configure_service_communication   # integration_orchestrator
+      - setup_api_gateway             # integration_orchestrator
+      - configure_service_discovery   # integration_orchestrator
+      - setup_load_balancing          # integration_orchestrator
+      - implement_circuit_breaker     # integration_orchestrator
+      - configure_distributed_tracing # integration_orchestrator
+      - generate_test_report          # test_automation_engine
+      - generate_acceptance_report    # acceptance_gateway
+      - build_deployment_package      # deployment_conductor
+      - configure_monitoring          # sentinel_healer
+      - setup_alerting                # sentinel_healer
+      - generate_health_report        # sentinel_healer
+      - create_incident_ticket        # incident_escalator
+      - generate_incident_report      # incident_escalator
+      - generate_release_notes        # release_chronicler
+      - create_version_tag            # release_chronicler
+      - generate_refactoring_suggestions  # evolution_catalyst
+      - plan_architecture_evolution   # evolution_catalyst
+      - generate_improvement_roadmap  # evolution_catalyst
+
+    构/split:
+      - analyze_system_boundary       # architecture_designer
+      - decompose_requirements        # requirement_harvester
+
+    构/group:
+      - cluster_requirements          # requirement_harvester
+
+    构/compose:
+      - compose_candidate_solutions   # architecture_designer
+
+    判/evaluate:
+      - assess_priority               # requirement_harvester
+      - detect_ambiguity              # requirement_clarifier
+      - validate_human_input          # requirement_clarifier
+      - detect_conflict               # requirement_clarifier
+      - select_tech_stack             # architecture_designer
+      - review_technical_design       # solution_approver
+      - validate_requirement_alignment  # solution_approver
+      - make_approval_decision        # solution_approver
+      - review_code_quality           # code_forge
+      - validate_code_standards       # code_forge
+      - run_unit_tests                # test_automation_engine
+      - run_integration_tests         # test_automation_engine
+      - run_e2e_tests                 # test_automation_engine
+      - run_performance_tests         # test_automation_engine
+      - run_security_tests            # test_automation_engine
+      - analyze_test_coverage         # test_automation_engine
+      - validate_requirement_fulfillment  # acceptance_gateway
+      - execute_uat                   # acceptance_gateway
+      - check_quality_gates           # acceptance_gateway
+      - run_smoke_tests               # deployment_conductor
+      - perform_health_check          # deployment_conductor
+      - detect_anomalies              # sentinel_healer
+      - recommend_optimizations       # sentinel_healer
+      - detect_incident               # incident_escalator
+      - assess_severity               # incident_escalator
+      - analyze_technical_debt        # evolution_catalyst
+      - identify_improvement_opportunities  # evolution_catalyst
+      - recommend_tech_stack_upgrades # evolution_catalyst
+
+    变/transform:
+      - refactor_code                 # code_forge
+      - optimize_performance          # code_forge
+      - deploy_to_staging             # deployment_conductor
+      - deploy_to_production          # deployment_conductor
+      - execute_rollback              # deployment_conductor
+      - auto_heal                     # sentinel_healer
+      - escalate_notification         # incident_escalator
+      - update_changelog              # release_chronicler
+      - notify_stakeholders           # release_chronicler
+
+    聚/orchestrate:
+      - requirement_harvester         # organ nail
+      - requirement_clarifier         # organ nail
+      - architecture_designer         # organ nail
+      - solution_approver             # organ nail
+      - dev_environment_bootstrapper  # organ nail
+      - code_forge                    # organ nail
+      - integration_orchestrator      # organ nail
+      - test_automation_engine        # organ nail
+      - acceptance_gateway            # organ nail
+      - deployment_conductor          # organ nail
+      - sentinel_healer               # organ nail
+      - incident_escalator            # organ nail
+      - release_chronicler            # organ nail
+      - evolution_catalyst            # organ nail
+
+  # 按实现类型索引
+  by_impl:
+    llm_call:
+      - cluster_requirements
+      - decompose_requirements
+      - assess_priority
+      - generate_requirement_doc
+      - detect_ambiguity
+      - generate_clarification
+      - detect_conflict
+      - analyze_system_boundary
+      - select_tech_stack
+      - design_database_schema
+      - design_api_contract
+      - design_nfr_strategy
+      - compose_candidate_solutions
+      - generate_design_doc
+      - review_technical_design
+      - validate_requirement_alignment
+      - make_approval_decision
+      - generate_project_scaffold
+      - setup_containerization
+      - configure_cicd_pipeline
+      - setup_dev_tools
+      - initialize_version_control
+      - generate_documentation_templates
+      - generate_code_skeleton
+      - generate_unit_tests
+      - review_code_quality
+      - refactor_code
+      - optimize_performance
+      - generate_code_documentation
+      - validate_code_standards
+      - configure_service_communication
+      - setup_api_gateway
+      - configure_service_discovery
+      - setup_load_balancing
+      - implement_circuit_breaker
+      - configure_distributed_tracing
+      - generate_test_report
+      - analyze_test_coverage
+      - validate_requirement_fulfillment
+      - check_quality_gates
+      - collect_user_feedback
+      - generate_acceptance_report
+      - configure_monitoring
+      - setup_alerting
+      - detect_anomalies
+      - auto_heal
+      - generate_health_report
+      - recommend_optimizations
+      - detect_incident
+      - assess_severity
+      - create_incident_ticket
+      - escalate_notification
+      - generate_incident_report
+      - generate_release_notes
+      - update_changelog
+      - create_version_tag
+      - notify_stakeholders
+      - archive_release_artifacts
+      - analyze_technical_debt
+      - identify_improvement_opportunities
+      - generate_refactoring_suggestions
+      - recommend_tech_stack_upgrades
+      - plan_architecture_evolution
+      - generate_improvement_roadmap
+
+    command_execution:
+      - run_unit_tests
+      - run_integration_tests
+      - run_e2e_tests
+      - run_performance_tests
+      - run_security_tests
+      - build_deployment_package
+      - deploy_to_staging
+      - deploy_to_production
+      - perform_health_check
+      - run_smoke_tests
+      - execute_rollback
+
+    plugin_orchestration:
+      - harvest_multi_source
+
+    human_interface:
+      - execute_uat
+      - collect_stakeholder_feedback
+
+    hybrid:
+      - validate_human_input
+      - implement_business_logic
+
+    rule_based:
+      - fallback_default_priority
+
+  # 按人机接口汇总
+  human_interfaces:
+    HI-1:
+      organ: requirement_clarifier
+      action: generate_clarification
+      timeout: 24h
+      fallback: use_default_priority
+      description: 需求澄清
+      participants: [产品经理, 业务分析师]
+    HI-2:
+      organ: solution_approver
+      action: collect_stakeholder_feedback
+      timeout: 48h
+      fallback: auto_approve_with_risk_flag
+      description: 方案审批
+      participants: [技术负责人, 产品经理, 架构师]
+    HI-3:
+      organ: code_forge
+      action: implement_business_logic
+      timeout: 72h
+      fallback: generate_todo_with_suggestions
+      description: 代码实现
+      participants: [开发者, 高级开发者]
+    HI-4:
+      organ: acceptance_gateway
+      action: execute_uat
+      timeout: 48h
+      fallback: auto_pass_with_risk_flag
+      description: 用户验收测试
+      participants: [产品经理, 业务用户]
+

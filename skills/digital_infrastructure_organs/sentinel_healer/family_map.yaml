@@ -1,0 +1,54 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：sentinel_healer
+# 器官钉：哨兵治愈师
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: sentinel_healer
+  name: 哨兵治愈师
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    哨兵治愈师：监控、告警和自动修复。
+
+    核心能力：
+    1. 配置监控指标
+    2. 设置告警规则
+    3. 检测异常
+    4. 自动修复
+    5. 生成健康报告
+    6. 性能优化建议
+
+  action_nails:
+    - id: configure_monitoring
+      name: 配置监控
+      atom: 生(create, K·t·m → C·t·f)
+    - id: setup_alerting
+      name: 设置告警
+      atom: 生(create, K·t·m → C·t·f)
+    - id: detect_anomalies
+      name: 检测异常
+      atom: 判(evaluate, K·t·m → K·t·m)
+    - id: auto_heal
+      name: 自动修复
+      atom: 变(transform, C·t·f → C·t·f)
+    - id: generate_health_report
+      name: 生成健康报告
+      atom: 生(create, K·t·m → L·t·f)
+    - id: recommend_optimizations
+      name: 优化建议
+      atom: 判(evaluate, K·t·m → K·t·m)
+
+  external_slots:
+    - slot_id: monitoring_platform
+      adapters: [prometheus, datadog, new_relic, grafana]
+    - slot_id: alerting_system
+      adapters: [pagerduty, opsgenie, alertmanager]
+    - slot_id: log_aggregation
+      adapters: [elk_stack, splunk, loki]
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,116 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：integration_orchestrator
+# 器官钉：集成编排器
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: integration_orchestrator
+  name: 集成编排器
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    集成编排器：模块间集成和服务编排。
+
+    核心能力：
+    1. 服务间通信配置（REST/gRPC/消息队列）
+    2. API 网关配置
+    3. 服务发现和注册
+    4. 负载均衡配置
+    5. 断路器和降级策略
+    6. 分布式追踪配置
+
+  # ─────────────────────────────────────────
+  # 家族成员（行械钉）
+  # ─────────────────────────────────────────
+  action_nails:
+    - id: configure_service_communication
+      name: 配置服务通信
+      atom: 生(create, K·t·m → C·t·f)
+      description: 配置服务间通信（REST/gRPC/消息队列）
+
+    - id: setup_api_gateway
+      name: 配置 API 网关
+      atom: 生(create, K·t·m → C·t·f)
+      description: 配置 API 网关（路由、认证、限流）
+
+    - id: configure_service_discovery
+      name: 配置服务发现
+      atom: 生(create, K·t·m → C·t·f)
+      description: 配置服务发现和注册（Consul/Eureka/Nacos）
+
+    - id: setup_load_balancing
+      name: 配置负载均衡
+      atom: 生(create, K·t·m → C·t·f)
+      description: 配置负载均衡策略
+
+    - id: implement_circuit_breaker
+      name: 实现断路器
+      atom: 生(create, K·t·m → C·t·f)
+      description: 实现断路器和降级策略
+
+    - id: configure_distributed_tracing
+      name: 配置分布式追踪
+      atom: 生(create, K·t·m → C·t·f)
+      description: 配置分布式追踪（Jaeger/Zipkin）
+
+  # ─────────────────────────────────────────
+  # 外部系统插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: api_gateway
+      slot_type: gateway
+      description: API 网关插槽
+      adapters:
+        - kong
+        - nginx
+        - traefik
+        - envoy
+        - aws_api_gateway
+
+    - slot_id: sice_mesh
+      slot_type: service_mesh
+      description: 服务网格插槽
+      adapters:
+        - istio
+        - linkerd
+        - consul_connect
+
+    - slot_id: message_broker
+      slot_type: message_queue
+      description: 消息代理插槽
+      adapters:
+        - rabbitmq
+        - kafka
+        - redis_streams
+        - aws_sqs
+
+    - slot_id: service_registry
+      slot_type: service_discovery
+      description: 服务注册中心插槽
+      adapters:
+        - consul
+        - eureka
+        - nacos
+        - etcd
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: api-integration-builder
+      author: jackspace
+      stars: 9
+      usage: 生成生产级 API 客户端
+    - skill_id: integration
+      author: mikeparcewski
+      stars: 4
+      usage: 设计 API 契约和集成模式
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23

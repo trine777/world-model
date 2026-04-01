@@ -1,0 +1,98 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：execute_uat
+# 原子：判(evaluate, C·t·f → K·t·m)  执行用户验收测试（Human Interface #4）
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: execute_uat
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: acceptance_gateway
+
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: C·t·f → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+    description: 执行 UAT（Human Interface #4）
+    input:
+      type: object
+      properties:
+        code_artifacts: { type: object }
+        requirements: { type: array }
+    output:
+      type: object
+      properties:
+        uat_result:
+          type: object
+          properties:
+            test_cases: { type: array }
+            passed: { type: integer }
+            failed: { type: integer }
+            blocked: { type: integer }
+            { type: array }
+            user_satisfaction: { type: number }
+
+  implementation:
+    type: human_interface
+
+    human_interface:
+      interface_id: HI-4
+      name: 用户验收测试
+      description: 业务用户和产品经理进行 UAT
+
+      timeout:
+        total: 48h
+        per_test_case: 4h
+        escalation_levels:
+          - level: 1
+            role: product_manager
+            timeout: 24h
+          - level: 2
+            role: business_owner
+            timeout: 48h
+          - level: 3
+            action: auto_pass_with_risk_flag
+
+      fallback:
+        strategy: auto_pass_with_risk_flag
+        conditions:
+          - timeout_exceeded
+          - no_user_response
+        risk_flags:
+          - flag: uat_timeout
+            severity: high
+            description: UAT 超时，自动通过
+          - flag: no_user_validation
+            severity: high
+            description: 无用户验证
+
+      test_cases:
+        generation: auto
+        format: gherkin
+        template: |
+          Feature: {feature_name}
+          
+          Scenario: {scenario_name}
+            Given {precondition}
+            When {action}
+            Then {expected_result}
+
+      notification:
+        channels: [email, slack]
+        templates:
+          test_assignment: |
+            UAT 测试任务分配
+            
+            功能：{feature_name}
+            测试用例：{test_case_count}
+            截止时间：{deadline}
+            
+            请在测试平台完成验收。
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

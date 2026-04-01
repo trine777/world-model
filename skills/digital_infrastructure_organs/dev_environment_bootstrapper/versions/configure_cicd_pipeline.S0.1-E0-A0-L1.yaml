@@ -1,0 +1,347 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：configure_cicd_pipeline
+# 原子：生(create, K·t·m → C·t·f)  配置 CI/CD 流水线
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: configure_cicd_pipeline
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: dev_environment_bootstrapper
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 生成 CI/CD 配置文件（GitHub Actions、GitLab CI、Jenkins）
+
+    input:
+      type: object
+      properties:
+        tech_stack:
+          type: object
+          description: 技术栈
+        project_metadata:
+          type: object
+          description: 项目元数据
+      required: [tech_stack, project_metadata]
+
+    output:
+      type: object
+      properties:
+        cicd_pipeline:
+          type: object
+          description: CI/CD 流水线配置
+          properties:
+            platform:
+              type: string
+              enum: [github_actions, gitlab_ci, jenkins, circleci, azure_pipelines]
+            pipeline_files:
+              type: array
+              description: 流水线配置文件
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  description: { type: string }
+            workflows:
+              type: array
+              description: 工作流列表
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  trigger: { type: string }
+                  jobs:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        steps: { type: array }
+            secrets_required:
+              type: array
+              description: 需要配置的密钥
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  description: { type: string }
+                  required: { type: boolean }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个 CI/CD 专家。你的任务是生成完整的 CI/CD 流水线配置。
+
+        CI/CD 流水线设计：
+
+        **1. GitHub Actions 配置**
+
+        **基础工作流（.github/workflows/ci.yml）**：
+        ```yaml
+        name: CI
+
+        on:
+          push:
+            branches: [main, develop]
+          pull_request:
+            branches: [main, develop]
+
+        jobs:
+          test:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v4
+              
+              - name: Setup Node.js
+                uses: actions/setup-node@v4
+                with:
+                  node-version: '18'
+                  cache: 'npm'
+              
+              - name: Install dependencies
+                run: npm ci
+              
+              - name: Run linter
+                run: npm run lint
+              
+              - name: Run tests
+                run: npm test
+              
+              - name: Build
+                run: npm run build
+              
+              - name: Upload coverage
+                uses: codecov/codecov-action@v3
+                with:
+                  files: ./coverage/lcov.info
+        ```
+
+        **部署工作流（.github/workflows/deploy.yml）**：
+        ```yaml
+        name: Deploy
+
+        on:
+          push:
+            branches: [main]
+
+        jobs:
+          deploy:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v4
+              
+              - name: Build Docker image
+                run: docker build -t myapp:${{ github.sha }} .
+              
+              - name: Push to registry
+                run: |
+                  echo ${{ secrets.DOCKER_PASSWORD }} | docker login -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
+                  docker push myapp:${{ github.sha }}
+              
+              - name: Deploy to production
+                run: |
+                  # 部署脚本
+        ```
+
+        **2. GitLab CI 配置（.gitlab-ci.yml）**：
+        ```yaml
+        stages:
+          - test
+          - build
+          - deploy
+
+        variables:
+          DOCKER_DRIVER: overlay2
+
+        test:
+          stage: test
+          image: node:18
+          script:
+            - npm ci
+            - npm run lint
+            - npm test
+          coverage: '/Lines\s*:\s*(\d+\.\d+)%/'
+          artifacts:
+            reports:
+              coverage_report:
+                crage_format: cobertura
+                path: coverage/cobertura-coverage.xml
+
+        build:
+          stage: build
+          image: docker:latest
+          services:
+            - docker:dind
+          script:
+            - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA .
+            - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+          only:
+            - main
+
+        deploy:
+          stage: deploy
+          script:
+            - # 部署脚本
+          only:
+            - main
+          environment:
+            name: production
+        ```
+
+        **3. Jenkins 配置（Jenkinsfile）**：
+        ```groovy
+        pipeline {
+          agent any
+          
+          stages {
+            stage('Checkout') {
+              steps {
+                checkout scm
+              }
+            }
+            
+            stage('Install') {
+              steps {
+                sh 'npm ci'
+              }
+            }
+            
+            stage('Lint') {
+              steps {
+                sh 'npm run lint'
+              }
+            }
+            
+            stage('Test') {
+              steps {
+                sh 'npm test'
+              }
+            }
+            
+            stage('Build') {
+              steps {
+                sh 'npm run build'
+              }
+            }
+            
+            stage('Deploy') {
+              when {
+                branch 'main'
+              }
+              steps {
+                sh './deploy.sh'
+              }
+            }
+          }
+          
+          post {
+            always {
+              junit 'test-results/**/*.xml'
+              publishHTML([
+                reportDir: 'coverage',
+                reportFiles: 'index.html',
+                reportName: 'Coverage Report'
+              ])
+            }
+          }
+        }
+        ```
+
+        **4. 流水线阶段**
+
+        **CI 阶段**：
+        1. **Checkout**：拉取代码
+        2. **Install**：安装依赖
+        3. **Lint**：代码检查
+        4. **Test**：运行测试
+        5. **Build**：构建应用
+        6. **Security Scan**：安全扫描
+
+        **CD 阶段**：
+        1. **Build Image**：构建 Docker 镜像
+        2. **Push Image**：推送到镜像仓库
+        3. **Deploy Staging**：部署到预发布环境
+        4. **Integration Test**：集成测试
+        5. **Deploy Production**：部署到生产环境
+
+        **5. 需要配置的密钥**：
+        - `DOCKER_USERNAME`：Docker 用户名
+        - `DOCKER_PASSWORD`：Docker 密码
+        - `AWS_ACCESS_KEY_ID`：AWS 访问密钥
+        - `AWS_SECRET_ACCESS_KEY`：AWS 密钥
+        - `DEPLOY_KEY`：部署密钥
+
+        **6. 缓存优化**：
+        - 依赖缓存（node_modules、.m2、.gradle）
+        - Docker 层缓存
+        - 构建产物缓存
+
+        根据技术栈生成对应的 CI/CD 配置。
+
+        输出严格 JSON 格式。
+
+      user: |
+        技术栈：
+        {tech_stack}
+
+        项目元数据：
+        {project_metadata}
+
+        请生成 CI/CD 流水线配置。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  # ─────────────────────────────────────────
+  # 外部系统插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: cicd_platform
+      slot_type: cicd
+      description: CI/CD 平台
+      adapters:
+        - github_actions
+        - gitlab_ci
+        - jenkins
+        - circleci
+        - azure_pipelines
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

@@ -1,0 +1,131 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：detect_ambiguity
+# 原子：判(detect, K·t·m → K·s·m)  识别歧义需求
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: detect_ambiguity
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_clarifier
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 判
+    method: detect
+    object: K·t·m → K·s·m
+    state_transition: 构 → 判
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 识别歧义需求（置信度 < 0.7）
+
+    input:
+      type: object
+      properties:
+        requirements:
+          type: array
+          description: 需求列表
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+      required: [requirements]
+
+    output:
+      type: object
+      properties:
+        ambiguous_requirements:
+          type: array
+          description: 歧义需求列表
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+              ambiguity_score: { type: number, description: "歧义度 0-1" }
+              ambiguity_reasons:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    type: { type: string, enum: [vague_description, missing_acceptance_criteria, unclear_scope, conflicting_statements, undefined_terms] }
+                    description: { type: string }
+                    severity: { type: string, enum: [high, medium, low] }
+        clear_requirements:
+          type: array
+          description: 清晰需求列表
+        stats:
+          type: object
+          properties:
+            total: { type: integer }
+            ambiguous: { type: integer }
+            clear: { type: integer }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个需求分析专家。你的任务是识别需求中的歧义和不清晰之处。
+
+        歧义类型：
+        1. vague_description（描述模糊）：使用了"可能"、"大概"、"尽量"等模糊词汇
+        2. missing_acceptance_criteria（缺少验收标准）：没有明确的完成标准
+        3. unclear_scope（范围不清）：边界不明确，不知道做到什么程度
+        4. conflicting_statements（矛盾陈述）：需求内部存在矛盾
+        5. undefined_terms（术语未定义）：使用了未定义的专业术语或缩写
+
+        评估标准：
+        - 歧义度 = (歧义点数量 × 严重程度) / 10
+        - 置信度 = 1 - 歧义度
+        - 置信度 < 0.7 的需求需要澄清
+
+        对每个需求：
+        1. 计算歧义度（0-1）
+        2. 列出所有歧义点及其类型、描述、严重程度
+        3. 判断是否需要澄清
+
+        输出严格 JSON 格式。
+
+      user: |
+        需求列表：
+        {requirements}
+
+        请识别哪些需求存在歧义，需要澄清。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 3000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

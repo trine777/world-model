@@ -1,0 +1,36 @@
+nail:
+  id: sentinel_healer
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: sentinel_healer
+  
+  atom:
+    transform_type: 聚
+    method: orchestrate
+    object: K·t·m → K·t·m
+  
+  signature:
+    description: 哨兵治愈师：监控、告警和自动修复
+    input: { type: object }
+    output: { type: object }
+  
+  orchestration:
+    type: continuous
+    steps:
+      - step: 1
+        action_nail: configure_monitoring
+      - step: 2
+        action_nail: setup_alerting
+      - step: 3
+        action_nail: detect_anomalies
+      - step: 4
+        action_nail: auto_heal
+        condition: ${step3.anomaly_detected}
+      - step: 5
+        action_nail: generate_health_report
+      - step: 6
+        action_nail: recommend_optimizations
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,238 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：design_database_schema
+# 原子：生(create, K·t·m → C·t·f)  数据库设计（ER/表结构/索引/DDL）
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# 参考 skill: database-schema-design (omer-metin), designing-database-schemas (jeremylongshore)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: design_database_schema
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: architecture_designer
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 数据库设计（ER图、表结构、索引、分库分表、DDL）
+
+    input:
+      type: object
+      properties:
+        system_boundary:
+          type: object
+          description: 系统边界定义
+        tech_stack:
+          type: object
+          description: 技术栈（包含数据库选型）
+      required: [system_boundary, tech_stack]
+
+    output:
+      type: object
+      properties:
+        database_design:
+          type: object
+          description: 数据库设计
+          properties:
+            er_diagram:
+              type: object
+              description: ER 图（实体关系图）
+              properties:
+                entities:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      attributes: { type: array }
+                      primary_key: { type: string }
+                relationships:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      from_entity: { type: string }
+                      to_entity: { type: string }
+                      relationship_type: { type: string, enum: [one_to_one, one_to_many, many_to_many] }
+                      cardinality: { type: string }
+            tables:
+              type: array
+              description: 表结构定义
+              items:
+                type: object
+                properties:
+                  table_name: { type: string }
+                  columns:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        type: { type: string }
+                        nullable: { type: boolean }
+                        default: { type: string }
+                        comment: { type: string }
+                  primary_key: { type: array }
+                  foreign_keys:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        column: { type: string }
+                        references_table: { type: string }
+                        references_column: { type: string }
+                        on_delete: { type: string }
+                        on_update: { type: string }
+                  indexes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        columns: { type: array }
+                        type: { type: string, enum: [btree, hash, gin, gist] }
+                        unique: { type: boolean }
+                  partitioning:
+                    type: object
+                    description: 分区策略
+                    properties:
+                      enabled: { type: boolean }
+                      strategy: { type: string, enum: [range, hash, list] }
+                      partition_key: { type: string }
+            sharding_strategy:
+              type: object
+              description: 分库分表策略
+              properties:
+                enabled: { type: boolean }
+                sharding_key: { type: string }
+                sharding_algorithm: { type: string }
+                shard_count: { type: integer }
+            ddl_scripts:
+              type: array
+              description: DDL 脚本
+              items:
+                type: object
+                properties:
+                  script_name: { type: string }
+                  sql: { type: string }
+            migration_plan:
+              type: object
+              description: 数据迁移计划
+              properties:
+                steps: { type: array }
+                rollback_plan: { type: array }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个数据库设计专家。你的任务是设计数据库 schema。
+
+        设计原则：
+        1. **范式化**：至少满足第三范式（3NF），避免数据冗余
+        2. **反范式化**：在查询性能关键场景适度反范式化
+        3. **索引优化**：为高频查询字段建立索引
+        4. **分库分表**：数据量大时考虑水平拆分
+        5. **数据类型**：选择合适的数据类型，节省存储空间
+
+        ER 图设计：
+        - 识别实体（Entity）：业务对象
+        - 识别属性（Attribute）：实体的特征
+        - 识别关系（Relationship）：实体间的关联
+        - 确定主键（Primary Key）：唯一标识
+        - 确定外键（Foreign Key）：关联关系
+
+        表结构设计：
+        - 主键：使用自增 ID 或 UUID
+        - 外键：建立引用完整性约束
+        - 索引：为查询字段、外键、排序字段建立索引
+        - 时间戳：created_at、updated_at、deleted_at（软删除）
+        - 版本号：乐观锁控制
+
+        分库分表策略：
+        - **垂直拆分**：按业务模块拆分
+        - **水平拆分**：按数据量拆分
+        - **分片键选择**：均匀分布、避免热点
+        - **路由算法**：hash、range、consistent hash
+
+        对每个表：
+        1. 设计表结构（字段、类型、约束）
+        2. 设计索引（提升查询性能）
+        3. 考虑分区/分表（大数据量场景）
+        4. 生成 DDL 脚本
+
+        输出严格 JSON 格式。
+
+      user: |
+        系统边界：
+        {system_boundary}
+
+        技术栈：
+        {tech_stack}
+
+        请设计数据库 schema。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  # ─────────────────────────────────────────
+  # 外部工具插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: database_design_tools
+      slot_type: design_tool
+      description: 数据库设计工具插槽
+      adapters:
+        - mysql_workbench
+        - pgadmin
+        - dbeaver
+        - dbdiagram_io
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: database-schema-design
+      author: omer-metin
+      stars: 21
+      usage: 数据库设计、迁移、关系建模
+    - skill_id: designing-database-schemas
+      author: jeremylongshore
+      stars: 1350
+      usage: 数据库 schema 设计和可视化
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

@@ -1,0 +1,52 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：deployment_conductor
+# 器官钉：部署指挥官
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: deployment_conductor
+  name: 部署指挥官
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    部署指挥官：自动化部署和发布管理。
+
+    核心能力：
+    1. 构建部署包
+    2. 部署到预发布环境
+    3. 执行烟雾测试
+    4. 部署到生产环境
+    5. 健康检查
+    6. 回滚机制
+
+  action_nails:
+    - id: build_deployment_package
+      name: 构建部署包
+      atom: 生(create, C·t·f → C·t·f)
+    - id: deploy_to_staging
+      name: 部署到预发布
+      atom: 变(transform, C·t·f → C·t·f)
+    - id: run_smoke_tests
+      name: 执行烟雾测试
+      atom: 判(evaluate, C·t·f → K·t·m)
+    - id: deploy_to_production
+      name: 部署到生产
+      atom: 变(transform, C·t·f → C·t·f)
+    - id: perform_health_check
+      name: 健康检查
+      atom: 判(evaluate, C·t·f → K·t·m)
+    - id: execute_rollback
+      name: 执行回滚
+      atom: 变(transform, C·t·f → C·t·f)
+
+  external_slots:
+    - slot_id: deployment_platform
+      adapters: [kubernetes, docker_swarm, aws_ecs, azure_container_apps]
+    - slot_id: ci_cd_platform
+      adapters: [github_actions, gitlab_ci, jenkins, circleci]
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

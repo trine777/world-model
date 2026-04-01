@@ -1,0 +1,166 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：analyze_system_boundary
+# 原子：构(split, K·t·m → K·g·m)  系统边界划分与模块拆分
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# 参考 skill: architecture (NeverSight), system-design (git-akki)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: analyze_system_boundary
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: architecture_designer
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 构
+    method: split
+    object: K·t·m → K·g·m
+    state_transition: 无 → 生
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 系统边界划分与模块拆分
+
+    input:
+      type: object
+      properties:
+        requirements:
+          type: array
+          description: 需求列表
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+              category: { type: string }
+              scope: { type: string }
+      required: [requirements]
+
+    output:
+      type: object
+      properties:
+        system_boundary:
+          type: object
+          description: 系统边界定义
+          properties:
+            core_domain:
+              type: object
+              description: 核心域
+              properties:
+                name: { type: string }
+                responsibilities: { type: array }
+                modules: { type: array }
+            supporting_domains:
+              type: array
+              description: 支撑域列表
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  responsibilities: { type: array }
+                  modules: { type: array }
+            generic_domains:
+              type: array
+              description: 通用域列表（可使用现成方案）
+            external_systems:
+              type: array
+              description: 外部系统集成点
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  integration_type: { type: string, enum: [api, message_queue, database, file] }
+                  data_flow: { type: string, enum: [inbound, outbound, bidirectional] }
+            module_dependencies:
+              type: object
+              description: 模块依赖关系图
+        architecture_style_recommendation:
+          type: string
+          enum: [monolithic, microservices, serverless, event_driven, layered, hexagonal]
+          description: 推荐的架构风格
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个系统架构专家。你的任务是分析需求，划分系统边界，拆分模块。
+
+        领域驱动设计（DDD）原则：
+        1. **核心域**（Core Domain）：业务核心竞争力，必须自研
+        2. **支撑域**（Supporting Domain）：支持核心域，可自研或定制
+        3. **通用域**（Generic Domain）：通用功能，优先使用现成方案
+
+        模块拆分原则：
+        1. **高内聚**：模块内部功能紧密相关
+        2. **低耦合**：模块间依赖最小化
+        3. **单一职责**：每个模块只负责一个业务领域
+        4. **稳定依赖**：依赖方向从不稳定指向稳定
+
+        架构风格选择：
+        - **monolithic**（单体）：小型项目，团队 < 10人，快速迭代
+        - **microservices**（微服务）：大型项目，团队 > 20人，独立部署
+        - **serverless**（无服务器）：事件驱动，弹性伸缩，按需付费
+        - **event_driven**（事件驱动）：异步解耦，最终一致性
+        - **layered**（分层架构）：传统企业应用
+        - **hexagonal**（六边形架构）：端口适配器模式，高可测试性
+
+        对每个需求：
+        1. 识别业务领域（核心域/支撑域/通用域）
+        2. 划分模块边界
+        3. 识别外部系统集成点
+        4. 绘制模块依赖关系
+5. 推荐合适的架构风格
+
+        输出严格 JSON 格式。
+
+      user: |
+        需求列表：
+        {requirements}
+
+        请分析系统边界，划分模块。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: architecture
+      author: NeverSight
+      usage: 系统架构和技术设计
+    - skill_id: system-design
+      author: git-akki
+      usage: 系统设计专家指导
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

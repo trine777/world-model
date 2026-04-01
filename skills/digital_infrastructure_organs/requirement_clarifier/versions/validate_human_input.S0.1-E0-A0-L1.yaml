@@ -1,0 +1,150 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：validate_human_input
+# 原子：判(validate, L·t·m → K·t·m)  验证人类输入
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: validate_human_input
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_clarifier
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 判
+    method: validate
+    object: L·t·m → K·t·m
+    state_transition: 构 → 判
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 验证人类输入（schema + 合理性 + 安全性）
+
+    input:
+      type: object
+      properties:
+        human_responses:
+          type: object
+          description: 人类的回答
+          properties:
+            answers:
+              type: array
+              items:
+                type: object
+                properties:
+                  question_id: { type: string }
+                  answer: { type: any }
+        clarification_package:
+          type: object
+          description: 原始澄清问题包（用于验证）
+      required: [human_responses, clarification_package]
+
+    output:
+      type: object
+      properties:
+        validation_result:
+          type: object
+          properties:
+            valid: { type: boolean }
+            validated_answers:
+              type: array
+              description: 验证通过的答案
+            validation_errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  question_id: { type: string }
+                  error_type: { type: string, enum: [schema_error, missing_answer, invalid_format, unreasonable_value, security_risk] }
+                  error_message: { type: string }
+                  severity: { type: string, enum: [critical, warning] }
+        stats:
+          type: object
+          properties:
+            total_questions: { type: integer }
+            answered: { type: integer }
+            valid: { type: integer }
+            invalid: { type: integer }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: hybrid  # 规则引擎 + LLM
+
+    # 第一层：规则验证
+    rule_validation:
+      - check: schema_validation
+        description: 验证答案格式是否符合问题类型
+        rules:
+          - yes_no: answer must be boolean
+          - multiple_choice: answer must be in options
+          - numeric: answer must be number
+          - open_ended: answer must be non-empty string
+
+      - check: completeness_validation
+        description: 验证必答题是否都回答了
+        rules:
+          - high_priority questions must be answered
+
+      - check: security_validation
+        description: 安全性检查
+        rules:
+          - no SQL injection patterns
+          - no XSS patterns
+          - no file path traversal
+
+    # 第二层：LLM 合理性验证
+    llm_validation:
+      prompt:
+        system: |
+          你是一个输入验证专家。你的任务是验证人类回答的合理性。
+
+          验证维度：
+          1. 逻辑一致性：回答之间是否存在矛盾
+          2. 合理性：回答是否符合常识和业务逻辑
+          3. 完整性：回答是否充分解决了歧义
+
+          对每个回答：
+          - 如果合理，标记为 valid
+          - 如果不合理，说明原因并标记为 invalid
+
+          输出严格 JSON 格式。
+
+        user: |
+          原始问题：
+          {clarification_package}
+
+          人类回答：
+          {human_responses}
+
+          请验证这些回答的合理性。
+
+      temperature: 0.1
+      max_tokens: 2000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

@@ -1,0 +1,166 @@
+// ============================================================
+// Server 启动入口
+// ============================================================
+
+import { serve } from "@hono/node-server";
+import { readFileSync, existsSync, mkdirSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { createApp } from "./api/server.js";
+import { Logger } from "./shared/logger.js";
+import { loadConfig } from "./shared/config.js";
+import { AnthropicClient } from "./shared/anthropic_client.js";
+import { KimiClient } from "./shared/kimi_client.js";
+import { LLMService } from "./shared/llm_service.js";
+import type { LlmClient } from "./shared/llm_service.js";
+import { SqliteStore } from "./persistence/sqlite_store.js";
+
+const config = loadConfig();
+const logger = new Logger({ level: "debug" });
+
+// LLM — 根据 LLM_PROVIDER 选择客户端
+let llmService: LLMService | undefined;
+const { llm } = config;
+
+if (llm.provider !== "none" && llm.apiKey) {
+  let client: LlmClient;
+  if (llm.provider === "kimi") {
+    client = new KimiClient({ apiKey: llm.apiKey, baseUrl: llm.baseUrl, model: llm.model });
+  } else {
+    client = new AnthropicClient(config.anthropic);
+  }
+  llmService = new LLMService(client);
+  logger.info("llm_service_enabled", { provider: llm.provider, model: llm.model });
+} else {
+  logger.info("llm_service_disabled", { reason: llm.provider === "none" ? "provider_none" : "no_api_key" });
+}
+
+// SQLite — 文件持久化
+const dbPath = resolve(process.cwd(), "data/windborne.db");
+mkdirSync(dirname(dbPath), { recursive: true });
+const sqlite = new SqliteStore({ path: dbPath });
+logger.info("sqlite_store_enabled", { path: dbPath });
+
+const { app, manager } = createApp({ logger, llmService, sqlite });
+const port = parseInt(process.env.PORT ?? "3001", 10);
+
+// ── Restore worlds from database ──
+async function restoreWorlds() {
+  const result = await manager.restoreAllWorlds();
+  if (result.restored > 0) {
+    console.log(`🔄 Restored ${result.restored} world(s) from database`);
+  }
+  if (result.errors.length > 0) {
+    console.error(`⚠️  ${result.errors.length} error(s) during restore:`, result.errors);
+  }
+}
+
+// ── Auto-seed skill data if available ──
+
+async function seedSkills() {
+  const yamlPath = resolve(process.cwd(), "skills/skill_index.yaml");
+  if (!existsSync(yamlPath)) return;
+
+  const BASE = "http://localhost";
+  const json = (body: unknown) => ({
+    method: "POST" as const,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  // Check if world already exists
+  const listRes = await app.request(`${BASE}/api/v1/world`);
+  const listBody = await listRes.json() as any;
+  if (listBody.worlds?.some((w: any) => w.domain === "digital_infrastructure")) {
+    console.log("📋 digital_infrastructure world already exists, skipping seed");
+    return;
+  }
+
+  const yamlText = readFileSync(yamlPath, "utf-8");
+
+  // Parse pipeline
+  const pipeline: { stage: string; organs: string[] }[] = [];
+  const pipelineMatch = yamlText.match(/^pipeline:\n([\s\S]*?)(?=\n[a-z])/m);
+  if (pipelineMatch) {
+    let current: { stage: string; organs: string[] } | null = null;
+    for (const line of pipelineMatch[1].split("\n")) {
+      const sm = line.match(/- stage:\s*(\S+)/);
+      if (sm) { current = { stage: sm[1], organs: [] }; pipeline.push(current); }
+      const om = line.match(/organs:\s*\[([^\]]+)\]/);
+      if (om && current) current.organs = om[1].split(",").map(s => s.trim());
+    }
+  }
+
+  // Parse organs
+  interface OrganDef { name: string; english: string; stage: string; description: string; upstream: string[]; downstream: string[]; trigger_keywords: string[]; nails: Record<string, { atom: string; impl: string; description: string }>; }
+  const organs: Record<string, OrganDef> = {};
+  const organMatch = yamlText.match(/^organs:\n([\s\S]*?)(?=\n# ─+\n# 快速查找|\nlookup:)/m);
+  if (organMatch) {
+    for (const block of organMatch[1].split(/\n  (?=[a-z_]+:\n)/)) {
+      const idM = block.match(/^([a-z_]+):/m);
+      if (!idM) continue;
+      const id = idM[1];
+      const stM = block.match(/stage:\s*(\S+)/);
+      if (!stM) continue;
+      const upM = block.match(/upstream:\s*\[([^\]]*)\]/);
+      const downM = block.match(/downstream:\s*\[([^\]]*)\]/);
+      const tkM = block.match(/trigger_keywords:\s*\[([^\]]*)\]/);
+      const nails: Record<string, { atom: string; impl: string; description: string }> = {};
+      const nailSec = block.split("action_nails:")[1]?.split(/\n    organ_file:/)[0] ?? "";
+      for (const nb of nailSec.split(/\n      (?=[a-z_]+:\n)/)) {
+        const nM = nb.match(/^([a-z_]+):/m);
+        if (!nM || ["atom","impl","description","file"].includes(nM[1])) continue;
+        const aM = nb.match(/atom:\s*(.+)/);
+        const iM = nb.match(/impl:\s*(\S+)/);
+        const dM = nb.match(/description:\s*(.+)/);
+        if (aM && iM) nails[nM[1]] = { atom: aM[1].trim(), impl: iM[1].trim(), description: dM?.[1]?.trim() ?? nM[1] };
+      }
+      organs[id] = {
+        name: block.match(/name:\s*(.+)/)?.[1]?.trim() ?? id,
+        english: block.match(/english:\s*(.+)/)?.[1]?.trim() ?? id,
+        stage: stM[1], description: block.match(/description:\s*(.+)/)?.[1]?.trim() ?? "",
+        upstream: upM ? upM[1].split(",").map(s => s.trim()).filter(Boolean) : [],
+        downstream: downM ? downM[1].split(",").map(s => s.trim()).filter(Boolean) : [],
+        trigger_keywords: tkM ? tkM[1].split(",").map(s => s.trim()).filter(Boolean) : [],
+        nails,
+      };
+    }
+  }
+
+  // Build batch
+  const nodes: any[] = [];
+  const edges: any[] = [];
+  let ei = 0;
+
+  for (const s of pipeline) {
+    nodes.push({ id: `stage_${s.stage}`, type: "structure", structure_type: "pipeline_stage", schema: { organs: s.organs, order: pipeline.indexOf(s) }, meta: { stage: s.stage } });
+  }
+  for (let i = 1; i < pipeline.length; i++) {
+    edges.push({ id: `ep_${ei++}`, from_node_id: `stage_${pipeline[i-1].stage}`, to_node_id: `stage_${pipeline[i].stage}`, relation: "depends_on" });
+  }
+
+  const organIds = new Set(Object.keys(organs));
+  for (const [oid, org] of Object.entries(organs)) {
+    nodes.push({ id: `organ_${oid}`, type: "structure", structure_type: "organ", schema: { stage: org.stage, nail_count: Object.keys(org.nails).length }, meta: { name: org.name, english: org.english, description: org.description, trigger_keywords: org.trigger_keywords } });
+    edges.push({ id: `er_${ei++}`, from_node_id: `stage_${org.stage}`, to_node_id: `organ_${oid}`, relation: "references" });
+    for (const [nid, nail] of Object.entries(org.nails)) {
+      nodes.push({ id: `nail_${nid}`, type: "structure", structure_type: "action_nail", schema: { atom: nail.atom, impl: nail.impl }, meta: { organ: oid, description: nail.description } });
+      edges.push({ id: `en_${ei++}`, from_node_id: `organ_${oid}`, to_node_id: `nail_${nid}`, relation: "produces" });
+    }
+    for (const d of org.downstream) {
+      if (organIds.has(d)) edges.push({ id: `ed_${ei++}`, from_node_id: `organ_${oid}`, to_node_id: `organ_${d}`, relation: "depends_on" });
+    }
+  }
+
+  // Execute
+  await app.request(`${BASE}/api/v1/world`, json({ domain: "digital_infrastructure", meta: { name: "数字基础设施器官系统" } }));
+  const res = await app.request(`${BASE}/api/v1/world/digital_infrastructure/graph/batch`, json({ nodes, edges }));
+  const body = await res.json() as any;
+  console.log(`📋 Seeded: ${body.added_nodes} nodes, ${body.added_edges} edges${body.errors?.length ? ` (${body.errors.length} errors)` : ""}`);
+}
+
+serve({ fetch: app.fetch, port }, async (info) => {
+  console.log(`🌍 WindborneOS World Model running on http://localhost:${info.port}`);
+  console.log(`📊 Dashboard: http://localhost:${info.port}/dashboard`);
+  await restoreWorlds();
+  await seedSkills();
+});

@@ -1,0 +1,165 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 器官钉：solution_approver
+# 原子：聚(orchestrate, K·t·m → K·t·m)  方案审批编排
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: solution_approver
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: solution_approver
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 聚
+    method: orchestrate
+    object: K·t·m → K·t·m
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 方案审批器：技术方案的多维度审核和批准流程（Human Interface #2）
+
+    input:
+      type: object
+      properties:
+        design_document:
+          type: object
+          description: 技术设计文档
+        candidate_solutions:
+          type: array
+          description: 候选方案列表
+        recommended_solution:
+          type: string
+          description: 推荐方案 ID
+        requirements:
+          type: array
+          description: 原始需求列表
+        constraints:
+          type: object
+          description: 约束条件
+        stakeholders:
+          type: array
+          description: 干系人列表
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              role: { type: string }
+              email: { type: string }
+      required: [design_document, candidate_solutions, recommended_solution, requirements]
+
+    output:
+      type: object
+      properties:
+        approval_result:
+          type: object
+          description: 审批结果
+          properties:
+            status:
+              type: string
+              enum: [approved, rejected, conditional_approved, timeout_auto_approved]
+            decision_date: { type: string }
+            appro          type: array
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  role: { type: string }
+                  decision: { type: string }
+                  comments: { type: string }
+                  timestamp: { type: string }
+            conditions:
+              type: array
+              description: 条件批准的前置条件
+              items: { type: string }
+            risk_flags:
+              type: array
+              description: 风险标记（超时自动批准时）
+              items:
+                type: object
+                properties:
+                  risk: { type: string }
+                  severity: { type: string }
+                  mitigation: { type: string }
+        review_report:
+          type: object
+          description: 审查报告
+          properties:
+            technical_review: { type: object }
+            requirement_alignment: { type: object }
+            stakeholder_feedback: { type: array }
+        next_steps:
+          type: array
+          description: 后续步骤
+          items: { type: string }
+
+    effect: 有副作用（人机交互、外部通知）
+    idempotent: false
+
+  # ─────────────────────────────────────────
+  # 编排流程
+  # ─────────────────────────────────────────
+  orchestration:
+    type: sequential
+    steps:
+      - step: 1
+        action_nail: review_technical_design
+        description: 审查技术设计
+        input:design_document: ${input.design_document}
+          candidate_solutions: ${input.candidate_solutions}
+        output: technical_review
+
+      - step: 2
+        action_nail: validate_requirement_alignment
+        description: 验证需求符合度
+        input:
+          design_document: ${input.design_document}
+          requirements: ${input.requirements}
+          constraints: ${input.constraints}
+        output: requirement_alignment
+
+      - step: 3
+        action_nail: collect_stakeholder_feedback
+        description: 收集干系人反馈（Human Interface #2）
+        input:
+          design_document: ${input.design_document}
+          technical_review: ${step1.technical_review}
+          requirement_alignment: ${step2.requirement_alignment}
+          stakeholders: ${input.stakeholders}
+        output: stakeholder_feedback
+        human_interface:
+          timeout: 48h
+          fallback: auto_approve_with_risk_flag
+
+      - step: 4
+        action_nail: make_approval_decision
+        description: 生成审批决策
+        input:
+          technical_review: ${step1.technical_review}
+          requirement_alignment: ${step2.requirement_alignment}
+          stakeholder_feedback: ${step3.stakeholder_feedban          recommended_solution: ${input.recommended_solution}
+        output: approval_result
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

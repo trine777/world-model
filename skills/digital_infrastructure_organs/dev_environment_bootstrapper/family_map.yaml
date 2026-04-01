@@ -1,0 +1,124 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：dev_environment_bootstrapper
+# 器官钉：开发环境引导器
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: dev_environment_bootstrapper
+  name: 开发环境引导器
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    开发环境引导器：自动化搭建完整的开发环境。
+
+    核心能力：
+    1. 项目脚手架生成（目录结构、配置文件）
+    2. 容器化配置（Docker、Docker Compose）
+    3. CI/CD 流水线配置（GitHub Actions、GitLab CI）
+    4. 开发工具配置（ESLint、Prettier、测试框架）
+    5. 版本控制初始化（Git、.gitignore、分支策略）
+    6. 文档模板生成（README、CONTRIBUTING、API 文档）
+
+  # ─────────────────────────────────────────
+  # 家族成员（行械钉）
+  # ─────────────────────────────────────────
+  action_nails:
+    - id: generate_project_scaffold
+      name: 生成项目脚手架
+      atom: 生(create, K·t·m → C·t·f)
+      description: 生成项目目录结构和基础配置文件
+
+    - id: setup_containerization
+      name: 配置容器化
+      atom: 生(create, K·t·m → C·t·f)
+      description: 生成 Dockerfile、Docker Compose 配置
+
+    - id: configure_cicd_pipeline
+      name: 配置 CI/CD 流水线
+      atom: 生(create, K·t·m → C·t·f)
+      description: 生成 CI/CD 配置文件（GitHub Actions、GitLab CI、Jenkins）
+
+    - id: setup_dev_tools
+      name: 配置开发工具
+      atom: 生(create, K·t·m → C·t·f)
+      description: 配置代码质量工具（ESLint、Prettier、测试框架）
+
+    - id: initialize_version_control
+      name: 初始化版本控制
+      atom: 生(create, K·t·m → C·t·f)
+      description: 初始化 Git 仓库、配置 .gitignore、分支策略
+
+    - id: generate_documentation_templates
+      name: 生成文档模板
+      atom: 生(create, K·t·m → L·t·f)
+      description: 生成 README、CONTRIBUTING、API 文档模板
+
+  # ─────────────────────────────────────────
+  # 外部系统插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: project_generator
+      slot_type: scaffolding_tool
+      description: 项目脚手架生成工具插槽
+      adapters:
+        - create_react_app
+        - vue_cli
+        - angular_cli
+        - nest_cli
+        - django_admin
+        - rails_new
+        - cargo_new
+
+    - slot_id: container_platform
+      slot_type: containerization
+      description: 容器化平台插槽
+      adapters:
+        - docker
+        - podman
+        - containerd
+
+    - slot_id: cicd_platform
+      slot_type: cicd
+      description: CI/CD 平台插槽
+      adapters:
+        - github_actions
+        - gitlab_ci
+        - jenkins
+        - circleci
+        - travis_ci
+        - azure_pipelines
+
+    - slot_id: vcs_platform
+      slot_type: version_control
+      description: 版本控制平台插槽
+      adapters:
+        - github
+        - gitlab
+        - bitbucket
+        - gitea
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: docker
+      author: panaversity
+      stars: 143
+      usage: Docker 容器化配置
+    - skill_id: generating-docker-compose-files
+      author: jeremylongshore
+      stars: 1350
+      usage: Docker Compose 配置生成
+    - skill_id: configuration
+      author: Myst4ke
+      stars: 1
+      usage: 配置管理和备份系统
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23

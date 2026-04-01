@@ -1,0 +1,143 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：detect_conflict
+# 原子：判(match, K·t·m → K·g·m)  冲突检测：新需求 vs 已有需求
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: detect_conflict
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_clarifier
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 判
+    method: match
+    object: K·t·m → K·g·m
+    state_transition: 判 → 判
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 冲突检测：新需求 vs 已有需求
+
+    input:
+      type: object
+      properties:
+        new_requirements:
+          type: array
+          description: 新需求列表（澄清后）
+        existing_requirements:
+          type: array
+          description: 已有需求列表
+      required: [new_requirements, existing_requirements]
+
+    output:
+      type: object
+      properties:
+        conflicts:
+          type: array
+          description: 冲突列表
+          items:
+            type: object
+            properties:
+              conflict_id: { type: string }
+              new_requirement_id: { type: string }
+              existing_requirement_id: { type: string }
+              conflict_type: { type: string, enum: [contradictory, overlapping, resource_conflict, priority_conflict, dependency_conflict] }
+              severity: { type: string, enum: [critical, high, medium, low] }
+              description: { type: string }
+              resolution_suggestions:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    option: { type: string }
+                    pros: { type: array }
+                    cons: { type: array }
+        conflict_free_requirements:
+          type: array
+          description: 无冲突的需求
+        stats:
+          type: object
+          properties:
+            total_new: { type: integer }
+            conflicts_found: { type: integer }
+            conflict_free: { type: integer }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个需求冲突检测专家。你的任务是识别新需求与已有需求之间的冲突。
+
+        冲突类型：
+        1. contradictory（矛盾冲突）：新需求与已有需求直接矛盾
+           - 例：新需求要求"用户可以删除订单"，已有需求"订单一旦创建不可删除"
+
+        2. overlapping（重叠冲突）：新需求与已有需求功能重叠
+           - 例：新需求"添加用户搜索功能"，已有需求"实现用户查询功能"
+
+        3. resource_conflict（资源冲突）：两个需求竞争相同资源
+           - 例：都需要同一个团队在同一时间段开发
+
+        4. priority_conflict（优先级冲突）：优先级设置不合理
+           - 例：新需求 P0 但依赖一个 P2 的已有需求
+
+        5. dependency_conflict（依赖冲突）：依赖关系冲突
+           - 例：新需求依赖一个已被废弃的功能
+
+        严重程度：
+        - critical：必须立即解决，否则无法继续
+        - high：严重冲突，需要优先解决
+        - medium：中等冲突，需要协调
+        - low：轻微冲突，可以后续处理
+
+        对每个冲突：
+        1. 识别冲突类型和严重程度
+        2. 描述冲突的具体内容
+        3. 提供2-3个解决方案建议，包括优缺点
+
+        输出严格 JSON 格式。
+
+      user: |
+        新需求列表：
+        {new_requirements}
+
+        已有需求列表：
+        {existing_requirements}
+
+        请检测新需求与已有需求之间的冲突。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

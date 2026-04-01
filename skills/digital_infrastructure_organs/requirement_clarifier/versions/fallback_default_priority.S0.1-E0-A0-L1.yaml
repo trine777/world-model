@@ -1,0 +1,166 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：fallback_default_priority
+# 原子：保(output, K·t·m)  降级策略：超时使用默认优先级
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: fallback_default_priority
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_clarifier
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 保
+    method: output
+    object: K·t·m
+    state_transition: 判 → 成
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 降级策略：超时使用默认优先级
+
+    input:
+      type: object
+      properties:
+        ambiguous_requirements:
+          type: array
+          description: 未澄清的歧义需求
+        timeout_reason:
+          type: string
+          enum: [human_no_response, human_response_invalid, system_error]
+      required: [ambiguous_requirements]
+
+    output:
+      type: object
+      properties:
+        fallback_requirements:
+          type: array
+          description: 应用降级策略后的需求
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+              priority: { type: string, default: "P2" }
+              fallback_applied: { type: boolean, default: true }
+              fallback_reason: { type: string }
+              fallback_strategy:
+                type: object
+                properties:
+                  strategy_type: { type: string, enum: [default_priority, conservative_scope, defer_to_next_sprint] }
+                  applied_rules: { type: array }
+        warnings:
+          type: array
+          description: 降级警告
+          items:
+            type: object
+            properties:
+              requirement_id: { type: string }
+              warning_message: { type: string }
+              risk_level: { type: string, enum: [high, medium, low] }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: rule_based
+
+    fallback_rules:
+      - rule_id: default_priority
+        description: 使用默认优先级 P2
+        condition: timeout_occurred
+        action:
+          set_priority: P2
+          add_note: "由于人类未在 24h 内响应，自动设置为 P2 优先级"
+
+      - rule_id: conservative_scope
+        description: 采用保守的范围估计
+        condition: scope_ambiguous
+        action:
+          set_scope: minimal
+          add_note: "由于范围不明确，采用最小可行范围"
+
+      - rule_id: defer_to_next_sprint
+        description: 推迟到下一个迭代
+        condition: high_ambiguity_score > 0.8
+        action:
+          defer: true
+          add_note: "歧义度过高，推迟到下一迭代处理"
+
+      - rule_id: add_risk_flag
+        description: 添加风险标记
+        condition: always
+        action:
+          add_flag: needs_clarification
+          risk_level: medium
+
+    # 降级策略选择逻辑
+    strategy_selection:
+      prompt:
+        system: |
+          你是一个风险管理专家。你的任务是为未澄清的需求选择合适的降级策略。
+
+          降级策略：
+          1. default_priority：使用默认优先级 P2
+             - 适用于：歧义度中等（0.5-0.7），不影响核心功能
+             - 风险：可能优先级不准确
+
+          2. conservative_scope：采用保守的最小范围
+             - 适用于：范围不清晰，但功能明确
+             - 风险：可能需要后续扩展
+
+          3. defer_to_next_sprint：推迟到下一迭代
+             - 适用于：歧义度高（>0.8），风险大
+             - 风险：延迟交付
+
+          选择原则：
+          - 安全第一：宁可保守，不要冒险
+      可逆性：优先选择可以后续调整的策略
+          - 影响最小化：选择对整体影响最小的策略
+
+          对每个需求：
+          1. 评估歧义度和风险
+          2. 选择最合适的降级策略
+          3. 说明选择理由
+          4. 标注风险等级
+
+          输出严格 JSON 格式。
+
+        user: |
+          未澄清的需求：
+          {ambiguous_requirements}
+
+          超时原因：{timeout_reason}
+
+          请为这些需求选择合适的降级策略。
+
+      temperature: 0.1
+      max_tokens: 2000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

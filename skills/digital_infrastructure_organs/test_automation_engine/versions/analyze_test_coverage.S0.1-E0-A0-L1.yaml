@@ -1,0 +1,67 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：analyze_test_coverage
+# 原子：判(evaluate, K·t·m → K·t·m)  分析测试覆盖率
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: analyze_test_coverage
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: test_automation_engine
+
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: K·t·m → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+    description: 分析代码覆盖率并提供改进建议
+    input:
+      type: object
+      properties:
+        test_results: { type: object }
+    output:
+      type: object
+      properties:
+        coverage_analysis:
+          type: object
+          properties:
+            overall_coverage: { type: number }
+            uncovered_files: { type: array }
+            low_coverage_s: { type: array }
+            recommendations: { type: array }
+            coverage_trend: { type: object }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是测试覆盖率分析专家。分析：
+        
+        1. 覆盖率评估：
+           - 整体覆盖率
+           - 各模块覆盖率
+           - 未覆盖文件
+           - 低覆盖区域
+        
+        2. 改进建议：
+           - 优先测试区域
+           - 测试用例建议
+           - 覆盖率目标
+        
+        3. 趋势分析：
+           - 覆盖率变化
+           - 改进方向
+
+        输出严格 JSON 格式。
+      user: |
+        测试结果：{test_results}
+        请分析测试覆盖率。
+    output_parser: jsperature: 0.2
+    max_tokens: 4000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,156 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：code_forge
+# 器官钉：代码锻造炉（Human Interface #3）
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: code_forge
+  name: 代码锻造炉
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    代码锻造炉：AI 辅助的代码生成和人工编码协作。
+
+    核心能力：
+    1. 生成代码骨架（模型、控制器、服务、组件）
+    2. 实现业务逻辑（核心功能代码）
+    3. 生成单元测试
+    4. 代码审查和优化
+    5. 重构建议
+    6. 人工编码协作（Human Interface #3）
+    7. 代码质量检查
+    8. 生成代码文档
+
+    人机协作点：
+    - 复杂业务逻辑实现（需要人工编码）
+    - 超时机制：72 小时
+    - 降级策略：生成 TODO 注释 + 实现建议
+
+  # ─────────────────────────────────────────
+  # 家族成员（行械钉）
+  # ─────────────────────────────────────────
+  action_nails:
+    - id: generate_code_skeleton
+      name: 生成代码骨架
+      atom: 生(create, K·t·m → C·t·f)
+      description: 生成模型、控制器、服务、组件的代码骨架
+
+    - id: implement_business_logic
+      name: 实现业务逻辑
+      atom: 生(create, K·t·m → C·t·f)
+      description: 实现核心业务逻辑代码（AI + Human Interface #3）
+
+    - id: generate_unit_tests
+      name: 生成单元测试
+      atom: 生(create, C·t·f → C·t·f)
+      description: 为代码生成单元测试
+
+    - id: review_code_quality
+      name: 审查代码质量
+      atom: 判(evaluate, C·t·f → K·t·m)
+      description: 审查代码质量、发现问题
+
+    - id: refactor_code
+      name: 重构代码
+      atom: 变(transform, C·t·f → C·t·f)
+      description: 根据审查结果重构代码
+
+    - id: optimize_performance
+      name: 优化性能
+      atom: 变(transform, C·t·f → C·t·f)
+      description: 性能优化（算法、数据结构、查询）
+
+    - id: generate_code_documentation
+      name: 生成代码文档
+      atom: 生(create, C·t·f → L·t·f)
+      description: 生成代码注释和文档
+
+    - id: validate_code_standards
+      name: 验证代码规范
+      atom: 判(evaluate, C·t·f → K·t·m)
+      description: 验证代码是否符合团队规范
+
+  # ─────────────────────────────────────────
+  # 外部系统插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: code_generator
+      slot_type: code_generation_tool
+      description: 代码生成工具插槽
+      adapters:
+        - github_copilot
+        - tabnine
+        - codeium
+        - cursor
+
+    - slot_id: code_quality_tool
+      slot_type: static_analysis
+      description: 代码质量分析工具插槽
+      adapters:
+        - sonarqube
+        - codeclimate
+        - deepsource
+        - eslint
+        - pylint
+
+    - slot_id: test_generator
+      slot_type: test_generation
+      description: 测试生成工具插槽
+      adapters:
+        - jest
+        - pytest
+        - junit
+        - testify
+
+    - slot_id: ide_integration
+      slot_type: ide
+      description: IDE 集成插槽
+      adapters:
+        - vscode
+        - intellij
+        - pycharm
+        - webstorm
+
+  # ─────────────────────────────────────────
+  # 人机协作配置
+  # ─────────────────────────────────────────
+  human_interface:
+    interface_id: HI-3
+    name: 代码实现
+    timeout: 72h
+    fallback_strategy: generate_todo_with_suggestions
+    escalation:
+      - level: 1
+        role: developer
+        timeout: 48h
+      - level: 2
+        role: senior_developer
+        timeout: 72h
+      - level: 3
+        action: generate_todo_with_suggestions
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: template-code-generator
+      author: ArabelaTso
+      stars: 10
+      usage: 生成样板代码和项目模板
+    - skill_id: code-repair-generation-combo
+      author: ArabelaTso
+      stars: 10
+      usage: 自动修复代码和生成测试
+    - skill_id: testing
+      author: sailscastshq
+      stars: 483
+      usage: 测试模式和最佳实践
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23

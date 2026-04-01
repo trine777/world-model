@@ -1,0 +1,420 @@
+// ============================================================
+// INF-003: SQLite Persistence Layer
+// Schema migration + CRUD for all core tables
+// ============================================================
+
+import Database from "better-sqlite3";
+import type { AnyWorldNode } from "../object_layer/nodes.js";
+import type { WorldEdge } from "../object_layer/edges.js";
+import type { ExecutionEvent } from "../behavior_layer/types.js";
+import type { InjectedIntent } from "../intent/types.js";
+import type { Escalation } from "../human/escalation_store.js";
+import type { EventLogEntry } from "../event_system/event_log.js";
+
+export interface SqliteStoreOptions {
+  path?: string; // default ":memory:"
+}
+
+export class SqliteStore {
+  readonly db: Database.Database;
+  private snapshotSeq = 0;
+
+  constructor(options: SqliteStoreOptions = {}) {
+    this.db = new Database(options.path ?? ":memory:");
+    this.db.pragma("journal_mode = WAL");
+    this.db.pragma("foreign_keys = ON");
+    this.migrate();
+  }
+
+  // --- Migration ---
+
+  private migrate(): void {
+    this.db.exec(SCHEMA_SQL);
+  }
+
+  // --- Nodes ---
+
+  saveNode(node: AnyWorldNode): void {
+    const nodeWithChildren = node as any;
+    this.db.prepare(`
+      INSERT OR REPLACE INTO world_nodes (
+        id, type, name, short_label, description, status, source, version, domain,
+        created_at, updated_at, meta, children, data
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      node.id,
+      node.type,
+      node.name || node.id,
+      node.short_label || node.name || node.id,
+      node.description || '',
+      node.status || 'active',
+      node.source || 'human',
+      node.version,
+      node.domain,
+      node.created_at,
+      node.updated_at,
+      JSON.stringify(node.meta),
+      nodeWithChildren.children ? JSON.stringify(nodeWithChildren.children) : null,
+      JSON.stringify(node),
+    );
+  }
+
+  getNode(id: string): AnyWorldNode | undefined {
+    const row = this.db.prepare("SELECT data FROM world_nodes WHERE id = ?").get(id) as any;
+    return row ? JSON.parse(row.data) : undefined;
+  }
+
+  getNodesByDomain(domain: string): AnyWorldNode[] {
+    const rows = this.db.prepare("SELECT data FROM world_nodes WHERE domain = ?").all(domain) as any[];
+    return rows.map((r) => JSON.parse(r.data));
+  }
+
+  deleteNode(id: string): boolean {
+    return this.db.prepare("DELETE FROM world_nodes WHERE id = ?").run(id).changes > 0;
+  }
+
+  // --- Edges ---
+
+  saveEdge(edge: WorldEdge): void {
+    this.db.prepare(`
+      INSERT OR REPLACE INTO world_edges (id, from_node_id, to_node_id, relation, domain, created_at, data)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      edge.id, edge.from_node_id, edge.to_node_id,
+      edge.relation, edge.domain, edge.created_at,
+      JSON.stringify(edge),
+    );
+  }
+
+  getEdgesByDomain(domain: string): WorldEdge[] {
+    const rows = this.db.prepare("SELECT data FROM world_edges WHERE domain = ?").all(domain) as any[];
+    return rows.map((r) => JSON.parse(r.data));
+  }
+
+  deleteEdge(id: string): boolean {
+    return this.db.prepare("DELETE FROM world_edges WHERE id = ?").run(id).changes > 0;
+  }
+
+  // --- Events ---
+
+  saveEvent(event: ExecutionEvent): void {
+    this.db.prepare(`
+      INSERT OR IGNORE INTO execution_events (id, domain, type, source_kind, source_id, payload, timestamp, trace_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      event.id, event.domain, event.type,
+      event.source.kind, event.source.id,
+      JSON.stringify(event.payload), event.timestamp,
+      event.trace_id ?? null,
+    );
+  }
+
+  getEventsByDomain(domain: string, limit = 100, offset = 0): ExecutionEvent[] {
+    const rows = this.db.prepare(
+      "SELECT * FROM execution_events WHERE domain = ? ORDER BY timestamp DESC LIMIT ? OFFSET ?"
+    ).all(domain, limit, offset) as any[];
+    return rows.map((r) => ({
+      id: r.id, domain: r.domain, type: r.type,
+      source: { kind: r.source_kind, id: r.source_id },
+      payload: JSON.parse(r.payload),
+      timestamp: r.timestamp, trace_id: r.trace_id,
+    }));
+  }
+
+  // --- Injected Intents ---
+
+  saveInjectedIntent(intent: InjectedIntent): void {
+    this.db.prepare(`
+      INSERT OR REPLACE INTO injected_intents (id, domain, overrides, mode, reason, ttl, created_at, expires_at, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      intent.id, intent.domain, JSON.stringify(intent.overrides),
+      intent.mode, intent.reason, intent.ttl,
+      intent.created_at, intent.expires_at, intent.status,
+    );
+  }
+
+  getInjectedIntentsByDomain(domain: string): InjectedIntent[] {
+    const rows = this.db.prepare("SELECT * FROM injected_intents WHERE domain = ?").all(domain) as any[];
+    return rows.map((r) => ({
+      id: r.id, domain: r.domain,
+      overrides: JSON.parse(r.overrides),
+      mode: r.mode, reason: r.reason, ttl: r.ttl,
+      created_at: r.created_at, expires_at: r.expires_at, status: r.status,
+    }));
+  }
+
+  // --- Escalations ---
+
+  saveEscalation(esc: Escalation): void {
+    this.db.prepare(`
+      INSERT OR REPLACE INTO escalations (id, domain, type, context, options, status, deadline, created_at, resolved_at, decision)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      esc.id, esc.domain, esc.type,
+      JSON.stringify(esc.context), JSON.stringify(esc.options),
+      esc.status, esc.deadline, esc.created_at,
+      esc.resolved_at ?? null,
+      esc.decision ? JSON.stringify(esc.decision) : null,
+    );
+  }
+
+  getEscalationsByDomain(domain: string): Escalation[] {
+    const rows = this.db.prepare("SELECT * FROM escalations WHERE domain = ?").all(domain) as any[];
+    return rows.map((r) => ({
+      id: r.id, domain: r.domain, type: r.type,
+      context: JSON.parse(r.context), options: JSON.parse(r.options),
+      status: r.status, deadline: r.deadline,
+      created_at: r.created_at, resolved_at: r.resolved_at,
+      decision: r.decision ? JSON.parse(r.decision) : undefined,
+    }));
+  }
+
+  // --- Snapshot (full graph export/import) ---
+
+  exportGraph(domain: string): { nodes: AnyWorldNode[]; edges: WorldEdge[] } {
+    return {
+      nodes: this.getNodesByDomain(domain),
+      edges: this.getEdgesByDomain(domain),
+    };
+  }
+
+  importGraph(nodes: AnyWorldNode[], edges: WorldEdge[]): void {
+    const insertNodes = this.db.transaction(() => {
+      for (const node of nodes) this.saveNode(node);
+      for (const edge of edges) this.saveEdge(edge);
+    });
+    insertNodes();
+  }
+
+  // --- Event Log (BHV-010) ---
+
+  saveEventLogEntry(entry: EventLogEntry): void {
+    this.db.prepare(`
+      INSERT OR IGNORE INTO event_log (event_id, domain, received_at, validation_valid, processing_result, processing_duration_ms, data)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      entry.event.id, entry.event.domain, entry.received_at,
+      entry.validation_result.valid ? 1 : 0,
+      entry.processing_result ? JSON.stringify(entry.processing_result) : null,
+      entry.processing_duration_ms ?? null,
+      JSON.stringify(entry),
+    );
+  }
+
+  getEventLogByDomain(domain: string, limit = 100, offset = 0): EventLogEntry[] {
+    const rows = this.db.prepare(
+      "SELECT data FROM event_log WHERE domain = ? ORDER BY received_at DESC LIMIT ? OFFSET ?"
+    ).all(domain, limit, offset) as any[];
+    return rows.map((r) => JSON.parse(r.data));
+  }
+
+  getEventLogCount(domain: string): number {
+    const row = this.db.prepare(
+      "SELECT COUNT(*) as cnt FROM event_log WHERE domain = ?"
+    ).get(domain) as any;
+    return row?.cnt ?? 0;
+  }
+
+  // --- Graph Snapshot Recovery (INF-004) ---
+
+  saveGraphSnapshot(domain: string, nodes: any[], edges: any[], reason?: string): string {
+    const id = `snap-${domain}-${Date.now()}-${this.snapshotSeq++}`;
+    this.db.prepare(`
+      INSERT INTO graph_snapshots (id, domain, nodes_json, edges_json, reason, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(id, domain, JSON.stringify(nodes), JSON.stringify(edges), reason ?? null, Date.now());
+    return id;
+  }
+
+  getLatestGraphSnapshot(domain: string): { id: string; nodes: any[]; edges: any[]; reason?: string; created_at: number } | undefined {
+    const row = this.db.prepare(
+      "SELECT * FROM graph_snapshots WHERE domain = ? ORDER BY created_at DESC LIMIT 1"
+    ).get(domain) as any;
+    if (!row) return undefined;
+    return {
+      id: row.id,
+      nodes: JSON.parse(row.nodes_json),
+      edges: JSON.parse(row.edges_json),
+      reason: row.reason,
+      created_at: row.created_at,
+    };
+  }
+
+  listGraphSnapshots(domain: string, limit = 10): { id: string; reason?: string; created_at: number }[] {
+    const rows = this.db.prepare(
+      "SELECT id, reason, created_at FROM graph_snapshots WHERE domain = ? ORDER BY created_at DESC LIMIT ?"
+    ).all(domain, limit) as any[];
+    return rows.map((r) => ({ id: r.id, reason: r.reason, created_at: r.created_at }));
+  }
+
+  getGraphSnapshot(id: string): { id: string; domain: string; nodes: any[]; edges: any[]; reason?: string; created_at: number } | undefined {
+    const row = this.db.prepare("SELECT * FROM graph_snapshots WHERE id = ?").get(id) as any;
+    if (!row) return undefined;
+    return {
+      id: row.id, domain: row.domain,
+      nodes: JSON.parse(row.nodes_json),
+      edges: JSON.parse(row.edges_json),
+      reason: row.reason, created_at: row.created_at,
+    };
+  }
+
+  // --- Feedbacks ---
+
+  saveFeedback(feedback: { id: string; domain: string; content: string; rating?: number | null; created_at: number }): void {
+    this.db.prepare(`
+      INSERT OR REPLACE INTO feedbacks (id, domain, content, rating, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(feedback.id, feedback.domain, feedback.content, feedback.rating ?? null, feedback.created_at);
+  }
+
+  getFeedbacksByDomain(domain: string, limit = 100, offset = 0): { id: string; domain: string; content: string; rating: number | null; created_at: number }[] {
+    const rows = this.db.prepare(
+      "SELECT * FROM feedbacks WHERE domain = ? ORDER BY created_at DESC LIMIT ? OFFSET ?"
+    ).all(domain, limit, offset) as any[];
+    return rows.map((r) => ({
+      id: r.id,
+      domain: r.domain,
+      content: r.content,
+      rating: r.rating,
+      created_at: r.created_at,
+    }));
+  }
+
+  // --- Utility ---
+
+  getAllDomains(): string[] {
+    const rows = this.db.prepare(
+      "SELECT DISTINCT domain FROM world_nodes ORDER BY domain"
+    ).all() as any[];
+    return rows.map((r) => r.domain);
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  clear(): void {
+    this.db.exec(`
+      DELETE FROM world_nodes;
+      DELETE FROM world_edges;
+      DELETE FROM execution_events;
+      DELETE FROM injected_intents;
+      DELETE FROM escalations;
+      DELETE FROM event_log;
+      DELETE FROM graph_snapshots;
+      DELETE FROM feedbacks;
+    `);
+  }
+}
+
+// --- Schema SQL ---
+
+const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS world_nodes (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  short_label TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active',
+  source TEXT NOT NULL DEFAULT 'human',
+  version TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  meta TEXT NOT NULL DEFAULT '{}',
+  children TEXT DEFAULT NULL,
+  data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_nodes_domain ON world_nodes(domain);
+CREATE INDEX IF NOT EXISTS idx_nodes_type ON world_nodes(type);
+CREATE INDEX IF NOT EXISTS idx_nodes_status ON world_nodes(status);
+CREATE INDEX IF NOT EXISTS idx_nodes_source ON world_nodes(source);
+CREATE INDEX IF NOT EXISTS idx_nodes_name ON world_nodes(name);
+
+CREATE TABLE IF NOT EXISTS world_edges (
+  id TEXT PRIMARY KEY,
+  from_node_id TEXT NOT NULL,
+  to_node_id TEXT NOT NULL,
+  relation TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_edges_domain ON world_edges(domain);
+
+CREATE TABLE IF NOT EXISTS execution_events (
+  id TEXT PRIMARY KEY,
+  domain TEXT NOT NULL,
+  type TEXT NOT NULL,
+  source_kind TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  payload TEXT NOT NULL DEFAULT '{}',
+  timestamp INTEGER NOT NULL,
+  trace_id TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_events_domain ON execution_events(domain);
+CREATE INDEX IF NOT EXISTS idx_events_timestamp ON execution_events(timestamp);
+
+CREATE TABLE IF NOT EXISTS injected_intents (
+  id TEXT PRIMARY KEY,
+  domain TEXT NOT NULL,
+  overrides TEXT NOT NULL DEFAULT '{}',
+  mode TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  ttl INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'active'
+);
+CREATE INDEX IF NOT EXISTS idx_intents_domain ON injected_intents(domain);
+
+CREATE TABLE IF NOT EXISTS escalations (
+  id TEXT PRIMARY KEY,
+  domain TEXT NOT NULL,
+  type TEXT NOT NULL,
+  context TEXT NOT NULL DEFAULT '{}',
+  options TEXT NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL DEFAULT 'pending',
+  deadline INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  resolved_at INTEGER,
+  decision TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_escalations_domain ON escalations(domain);
+CREATE INDEX IF NOT EXISTS idx_escalations_status ON escalations(status);
+
+CREATE TABLE IF NOT EXISTS event_log (
+  event_id TEXT PRIMARY KEY,
+  domain TEXT NOT NULL,
+  received_at INTEGER NOT NULL,
+  validation_valid INTEGER NOT NULL DEFAULT 1,
+  processing_result TEXT,
+  processing_duration_ms INTEGER,
+  data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_event_log_domain ON event_log(domain);
+CREATE INDEX IF NOT EXISTS idx_event_log_received ON event_log(received_at);
+
+CREATE TABLE IF NOT EXISTS graph_snapshots (
+  id TEXT PRIMARY KEY,
+  domain TEXT NOT NULL,
+  nodes_json TEXT NOT NULL,
+  edges_json TEXT NOT NULL,
+  reason TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_snapshots_domain ON graph_snapshots(domain);
+CREATE INDEX IF NOT EXISTS idx_snapshots_created ON graph_snapshots(created_at);
+
+CREATE TABLE IF NOT EXISTS feedbacks (
+  id TEXT PRIMARY KEY,
+  domain TEXT NOT NULL,
+  content TEXT NOT NULL,
+  rating INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_feedbacks_domain ON feedbacks(domain);
+`;

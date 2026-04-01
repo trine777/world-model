@@ -1,0 +1,145 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 器官钉：requirement_harvester
+# 原子：聚(aggregate, K·t·m)  需求收割编排器
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: requirement_harvester
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_harvester
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 聚
+    method: aggregate
+    object: K·t·m
+    state_transition: L → L
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 需求收割编排器，协调多源采集、聚类、拆解、优先级评估、文档生成全流程
+
+    input:
+      type: object
+      properties:
+        sources:
+          type: array
+          description: 需求来源列表
+          items:
+            type: string
+            enum: [user_feedback, logs, competitor, data_analysis, manual]
+        time_range:
+          type: object
+          description: 时间范围
+          properties:
+            start: { type: string, format: date-time }
+            end: { type: string, format: date-time }
+        filters:
+          type: object
+          description: 过滤条件
+      required: [sources]
+
+    output:
+      type: object
+      properties:
+        requirement_doc:
+          type: object
+          description: 结构化需求文档
+          properties:
+            requirements:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  title: { type: string }
+                  description: { type: string }
+                  priority: { type: string, enum: [P0, P1, P2, P3] }
+                  category: { type: string }
+                  dependencies: { type: array }
+                  estimated_value: { type: number }
+                  complexity: { type: string }
+            schedule:
+              type: object
+              description: 排期计划
+        stats:
+          type: object
+          description: 统计信息
+          properties:
+            total_collected: { type: integer }
+            clustered_groups: { type: integer }
+            decomposed_items: { type: integer }
+            high_priority_count: { type: integer }
+
+    effect: 有副作用（调用外部系统采集数据）
+    idempotent: false
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: orchestration
+
+    workflow:
+      - step: harvest
+        action: harvest_multi_source
+        input: [sources, time_range, filters]
+        description: 从多源采集原始需求
+
+      - step: cluster
+        action: cluster_requirements
+        input: raw_requirements
+        description: 自动聚类相似需求
+
+      - step: decompose
+        action: decompose_requirements
+        input: clustered_requirements
+        description: 需求拆解与分类
+
+      - step: assess
+        action: assess_priority
+        input: decomposed_requirements
+        description: 评估优先级
+
+      - step: retry_if_failed
+        condition: priority_assessment_confidence < 0.7
+        loop:
+          actions: [decompose_requirements, assess_priority]
+          max_iterations: 2
+        description: 优先级评估置信度低时重试
+
+      - step: generate_doc
+        action: generate_requirement_doc
+        input: [assessed_requirements, schedule_constraints]
+        description: 生成需求文档和排期
+
+    dependencies:
+      - harvest_multi_source
+      - cluster_requirements
+      - decompose_requirements
+      - assess_priority
+      - generate_requirement_doc
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

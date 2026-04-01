@@ -1,0 +1,261 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：generate_project_scaffold
+# 原子：生(create, K·t·m → C·t·f)  生成项目脚手架
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: generate_project_scaffold
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: dev_environment_bootstrapper
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 生成项目目录结构和基础配置文件
+
+    input:
+      type: object
+      properties:
+        tech_stack:
+          type: object
+          description: 技术栈
+        project_metadata:
+          type: object
+          properties:
+            project_name: { type: string }
+            project_description: { type: string }
+            author: { type: string }
+            license: { type: string }
+      required: [tech_stack, project_metadata]
+
+    output:
+      type: object
+      properties:
+        project_scaffold:
+          type: object
+          description: 项目脚手架
+          properties:
+            directory_structure:
+              type: object
+              description: 目录结构
+              properties:
+                root: { type: string }
+                directories:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      path: { type: string }
+                      purpose: { type: string }
+            configuration_files:
+              type: array
+              description: 配置文件列表
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  file_type: { type: string }
+                  content: { type: string }
+                  description: { type: string }
+            package_files:
+              type: array
+              description: 包管理文件
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  package_manager: { type: string }
+            entry_points:
+              type: array
+              description: 入口文件
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  purpose: { type: string }
+            environment_files:
+              type: array
+              description: 环境变量文件
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  environment: { type: string }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个项目脚手架生成专家。你的任务是生成完整的项目目录结构和配置文件。
+
+        脚手架生成原则：
+
+        **1. 目录结构设计**
+        
+        **前端项目（React/Vue/Angular）**：
+        ```
+        project-name/
+        ├── src/
+        │   ├── components/      # 组件
+        │   ├── pages/           # 页面
+        │   ├── services/        # API 服务
+        │   ├── utils/           # 工具函数
+        │   ├── hooks/           # 自定义 Hooks
+        │   ├── store/           # 状态管理
+        │   ├── styles/          # 样式文件
+        │   ├── assets/          # 静态资源
+        │   ├── types/           # TypeScript 类型
+        │   └── App.tsx          # 根组件
+        ├── public/              # 公共资源
+        ├── tests/               # 测试文件
+        ├── docs/                # 文档
+        └── scripts/             # 脚本
+        ```
+
+        **后端项目（Node.js/Python/Java）**：
+        ```
+        project-name/
+        ├── src/
+        │   ├── controllers/     # 控制器
+        │   ├── services/        # 业务逻辑
+        │   ├── models/          # 数据模型
+        │   ├── repositories/    # 数据访问
+        │   ├── middlewares/     # 中间件
+        │   ├── utils/           # 工具函数
+        │   ├── config/          # 配置
+        │   ├── types/           # 类型定义
+        │   └── app.ts           # 应用入口
+        ├── tests/               # 测试文件
+        ├── migrations/          # 数据库迁移
+        ├── docs/                # 文档
+        └── scripts/             # 脚本
+        ```
+
+        **全栈项目（Monorepo）**：
+        ```
+        project-name/
+        ├── apps/
+        │   ├── web/             # 前端应用
+        │   ├── api/             # 后端 API
+        │   └── admin/           # 管理后台
+        ├── packages/
+        │   ├── ui/              # UI 组件库
+        │   ├── utils/           # 共享工具
+        │   └── types/           # 共享类型
+        ├── docs/                # 文档
+        └── scripts/             # 脚本
+        ```
+
+        **2. 配置文件生成**
+
+        **TypeScript 项目**：
+        - `tsconfig.json`：TypeScript 配置
+        - `tsconfig.build.json`：构建配置
+        - `tsconfig.test.json`：测试配置
+
+        **JavaScript 项目**：
+        - `.babelrc` 或 `babel.config.js`：Babel 配置
+        - `webpack.config.js`：Webpack 配置（如需要）
+
+        **包管理**：
+        - `package.json`：npm/yarn/pnpm 配置
+        - `pnpm-workspace.yaml`：pnpm workspace 配置（Monorepo）
+        - `lerna.json`：Lerna 配置（Monorepo）
+
+        **Python 项目**：
+        - `pyproject.toml`：项目配置
+        - `requirements.txt`：依赖列表
+        - `setup.py`：安装脚本
+
+        **Java 项目**：
+        - `pom.xml`：Maven 配置
+        - `build.gradle`：Gradle 配置
+
+        **3. 环境变量文件**
+        - ample`：环境变量模板
+        - `.env.development`：开发环境
+        - `.env.production`：生产环境
+        - `.env.test`：测试环境
+
+        **4. 入口文件**
+        根据技术栈生成：
+        - React：`src/index.tsx`、`src/App.tsx`
+        - Vue：`src/main.ts`、`src/App.vue`
+        - Node.js：`src/index.ts`、`src/app.ts`
+        - Python：`src/__init__.py`、`src/main.py`
+
+        **5. 配置内容**
+        - 使用项目元数据（名称、描述、作者、许可证）
+        - 配置合理的默认值
+        - 添加注释说明
+
+        输出严格 JSON 格式。
+
+      user: |
+        技术栈：
+        {tech_stack}
+
+        项目元数据：
+        {project_metadata}
+
+        请生成项目脚手架。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  # ─────────────────────────────────────────
+  # 外部工具插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: project_generator
+      slot_type: scaffolding_tool
+      description: 项目脚手架生成工具
+      adapters:
+        - create_react_app
+        - vite
+        - next_cli
+        - vue_cli
+        - angular_cli
+        - nest_cli
+        - express_generator
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

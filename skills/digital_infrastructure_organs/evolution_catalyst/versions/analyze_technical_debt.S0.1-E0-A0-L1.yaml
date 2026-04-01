@@ -1,0 +1,23 @@
+nail:
+  id: analyze_technical_debt
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: evolution_catalyst
+  
+  signature:
+    description: analyze_technical_debt
+    input: { type: object }
+    output: { type: object }
+  
+  implementation:
+    type: llm_call
+    prompt:
+      system: "你是技术演进专家。"
+      user: "请执行 analyze_technical_debt。"
+    output_parser: json
+    temperature: 0.3
+    max_tokens: 6000
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

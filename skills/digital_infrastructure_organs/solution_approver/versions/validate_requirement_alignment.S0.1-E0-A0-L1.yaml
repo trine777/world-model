@@ -1,0 +1,258 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：validate_requirement_alignment
+# 原子：判(evaluate, K·t·m → K·t·m)  验证需求符合度
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: validate_requirement_alignment
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: solution_approver
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: K·t·m → K·t·m
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 验证技术方案是否满足需求和约束
+
+    input:
+      type: object
+      properties:
+        design_document:
+          type: object
+          description: 技术设计文档
+        requirements:
+          type: array
+          description: 原始需求列表
+        constraints:
+          type: object
+          description: 约束条件
+      required: [design_document, requirements]
+
+    output:
+      type: object
+      properties:
+        requirement_alignment:
+          type: object
+          description: 需求符合度评估
+          properties:
+            overall_alignment_score:
+              type: number
+              description: 总体符合度 0-100
+            functional_requirements:
+              type: object
+              description: 功能需求符合度
+              properties:
+                total_count: { type: integer }
+                covered_count: { type: integer }
+                coverage_rate: { type: number }
+                covered_requirements:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      requirement_id: { type: string }
+               requirement: { type: string }
+                      solution_mapping: { type: string }
+                      confidence: { type: string, enum: [high, medium, low] }
+                uncovered_requirements:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      requirement_id: { type: string }
+                      requirement: { type: string }
+                      reason: { type: string }
+                      severity: { type: string, enum: [critical, high, medium, low] }
+            non_functional_requirements:
+              type: object
+              description: 非功能需求符合度
+              properties:
+                performance: { type: object }
+                security: { type: object }
+                scalability: { type: object }
+                availability: { type: object }
+                maintainability: { type: object }
+            constraint_compliance:
+              type: object
+              description: 约束条件符合度
+              properties:
+                budget_compliance:
+                  type: object
+                  properties:
+                    compliant: { type: boolean }
+                    estimated_cost: { type: number }
+                    budget_limit: { type: number }
+                    variance: { type: number }
+                timeline_compliance:
+                  type: object
+                  properties:
+                    compliant: { type: boolean }
+                    estimated_duration: { type: string }
+                    timeline_limit: { type: string }
+                    variance: { type: string }
+                team_skill_compliance:
+                  type: object
+                  properties:
+                    compliant: { type: boolean }
+                    required_skills: { type: array }
+                    available_skills: { type: array }
+                    skill_gaps: { type: array }
+                technology_constraints:
+                  type: object
+                  properties:
+                    compliant: { type: boolean }
+                    violations: { type: array }
+            gaps_and_risks:
+              type: array
+              description: 差距和风险
+              items:
+                type: object
+                properties:
+                  gap: { type: string }
+                  impact: { type: string }
+                  severity: { type: string, enum: [critical, high, medium, low] }
+                  recommendation: { type: string }
+            decision:
+              type: string
+              enum: [aligned, partially_aligned, misaligned]
+            recommendations:
+              type: array
+              description: 改进建议
+              items: { type: string }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个需求分析专家。你的任务是验证技术方案是否满足需求和约束。
+
+        验证维度：
+
+        **1. 功能需求覆盖度（Functional Requirements Coverage）**
+        对每个功能需求：
+        - 检查技术方案中是否有对应的实现
+        - 评估实现方式是否合理
+        - 标注覆盖置信度（high/medium/low）
+        - 识别未覆盖的需求
+
+        未覆盖需求的严重性：
+        - **Critical**：核心功能缺失，系统无法使用
+        - **High**：重要功能缺失，严重影响用户体验
+        - **Medium**：次要功能缺失，有替代方案
+        - **Low**：边缘功能缺失，影响较小
+
+        **2. 非功能需求符合度（NFR Compliance）**
+        
+        **性能（Performance）**：
+        - 响应时间目标是否可达
+        - 吞吐量目标是否可达
+        - 并发用户数是否支持
+        - 缓存策略是否合理
+
+        **安全（Security）**：
+        - 认证授权机制是否满足要求
+        - 数据保护是否到位
+        - 合规性是否满足
+
+        **扩展性（Scalability）**：
+        - 水平扩展是否支持
+        - 数据库扩展策略是否合理
+        - 负载均衡是否配置
+
+        **可用性（Availability）**：
+        - SLA 目标是否可达
+        - 容灾方案是否完善
+        - 故障转移是否配置
+
+        **可维护性（Maintainability）**：
+        - 代码结构是否清晰
+        - 文档是否完善
+        - 监控是否到位
+
+        **3. 约束条件符合度（Constraint Compliance）**
+        
+        **预算约束**：
+        - 开发成本是否在预算内
+        - 基础设施成本是否可控
+        - 总成本是否超支
+
+        **时间约束**：
+        - 开发周期是否在时间线内
+        - 里程碑是否合理
+        - 是否有延期风险
+
+        **团队能力约束**：
+        - 技术栈是否匹配团队技能
+        - 是否需要培训
+        - 技能差距是否可弥补
+
+        **技术约束**：
+        - 是否违反技术限制
+        - 是否使用禁用技术
+        - 是否符合企业标准
+
+        **4. 差距和风险（Gaps and Risks）**
+        识别：
+        - 需求覆盖差距
+        - NFR 不达标风险
+        - 约束违反风险
+        - 提供改进建议
+
+        决策逻辑：
+        - **Aligned**：覆盖率 >= 90%，无 Critical 差距，约束全部满足
+        - **Partially Aligned**：覆盖率 >= 70%，无 Critical 差距，部分约束不满足
+        - **Misaligned**：覆盖率 < 70% 或存在 Critical 差距
+
+        输出严格 JSON 格式。
+
+      user: |
+        技术设计文档：
+        {design_document}
+
+        需求列表：
+        {requirements}
+
+        约束条件：
+        {constraints}
+
+        请验证需求符合度。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

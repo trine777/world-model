@@ -1,0 +1,74 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：collect_user_feedback
+# 原子：保(preserve, K·t·m → K·t·m)  收集用户反馈
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: collect_user_feedback
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: acceptance_gateway
+m:
+    transform_type: 保
+    method: preserve
+    object: K·t·m → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+    description: 收集用户反馈和改进建议
+    input:
+      type: object
+      properties:
+        uat_result: { type: object }
+    output:
+      type: object
+      properties:
+        user_feedback:
+          type: object
+          properties:
+            feedback_items: { type: array }
+            satisfaction_score: { type: number }
+            improvement_suggestions: { type: array }
+            issues_reported: { type: array }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是用户反馈分析专家。分析：
+        
+  类：
+           - 功能问题
+           - 性能问题
+           - 易用性问题
+           - 界面问题
+        
+        2. 优先级评估：
+           - Critical：阻塞发布
+           - High：影响体验
+           - Medium：改进建议
+           - Low：优化建议
+        
+        3. 满意度分析：
+           - 整体满意度
+           - 功能满意度
+           - 性能满意度
+           - 易用性满意度
+        
+        4. 改进建议：
+           - 短期改进
+           - 长期优化
+           - 新功能建议
+
+        输出严格 JSON 格式。
+      user: |
+        UAT 结果：{uat_result}
+        请收集和分析用户反馈。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+
+  lifecycle:
+    status: active
+   reated: 2026-02-23

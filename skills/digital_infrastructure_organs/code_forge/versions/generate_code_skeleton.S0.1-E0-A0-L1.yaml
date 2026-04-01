@@ -1,0 +1,406 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：generate_code_skeleton
+# 原子：生(create, K·t·m → C·t·f)  生成代码骨架
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# 参考 skill: template-code-generator (ArabelaTso)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: generate_code_skeleton
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: code_forge
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 生成模型、控制器、服务、组件的代码骨架
+
+    input:
+      type: object
+      properties:
+        design_document:
+          type: object
+          description: 技术设计文档
+        tech_stack:
+          type: object
+          description: 技术栈
+      required: [design_document, tech_stack]
+
+    output:
+      type: object
+      properties:
+        code_skeleton:
+          type: object
+          description: 代码骨架
+          properties:
+            models:
+              type: array
+              description: 数据模型
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  class_name: { type: string }
+                  content: { type: string }
+                  fields: { type: array }
+                  methods: { type: array }
+            controllers:
+              type: array
+              description: 控制器
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  class_name: { type: string }
+                  content: { type: string }
+                  endpoints: { type: array }
+            services:
+              type: array
+              description: 服务层
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  class_name: { type: string }
+                  content: { type: string }
+                  methods: { type: array }
+            repositories:
+              type: array
+              description: 数据访问层
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  class_name: { type: string }
+                  content: { type: string }
+                  methods: { type: array }
+            components:
+              type: array
+              description: 前端组件
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  component_name: { type: string }
+                  content: { type: string }
+                  props: { type: array }
+                  hooks: { type: array }
+            utilities:
+              type: array
+              description: 工具函数
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  functions: { type: array }
+            middlewares:
+              type: array
+              description: 中间件
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  purpose: { type: string }
+
+    effect: 纯函数idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个代码骨架生成专家。你的任务是根据技术设计生成代码骨架。
+
+        代码骨架生成原则：
+
+        **1. 分层架构**
+
+        **后端分层（MVC/三层架构）**：
+        - **Model（模型层）**：数据模型和实体
+        - **Controller（控制器层）**：处理 HTTP 请求
+        - **Service（服务层）**：业务逻辑
+        - **Repository（数据访问层）**：数据库操作
+
+        **前端分层（组件化）**：
+        - **Components（组件）**：UI 组件
+        - **Pages（页面）**：页面组件
+        - **Services（服务）**：API 调用
+        - **Hooks（钩子）**：自定义 Hooks
+        - **Store（状态管理）**：全局状态
+
+        **2. 代码骨架模板**
+
+        **Node.js + TypeScript + Express 示例**：
+
+        **Model（src/models/User.ts）**：
+        ```typescript
+        import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+
+        @Entity('users')
+        export class User {
+          @PrimaryGeneratedColumn('uuid')
+          id: string;
+
+          @Column({ unique: true })
+          email: string;
+
+          @Column()
+          password: string;
+
+          @Column()
+          name: string;
+
+          @CreateDateColumn()
+          createdAt: Date;
+
+          @UpdateDateColumn()
+          updatedAt: Date;
+
+          // TODO: Add business logic methods
+        }
+        ```
+
+        **Repository（src/repositories/UserRepository.ts）**：
+        ```typescript
+        import { Repository } from 'typeorm';
+        import { User } from '../models/User';
+        import { AppDataSource } from '../config/database';
+
+        export class UserRepository {
+          private repository: Repository<User>;
+
+          constructor() {
+            this.repository = AppDataSource.getRepository(User);
+          }
+
+          async findByIing): Promise<User | null> {
+            // TODO: Implement findById
+            return null;
+          }
+
+          async findByEmail(email: string): Promise<User | null> {
+            // TODO: Implement findByEmail
+            return null;
+          }
+
+          async create(userData: Partial<User>): Promise<User> {
+            // TODO: Implement create
+            return {} as User;
+          }
+
+          async update(id: string, userData: Partial<User>): Promise<User> {
+            // TODO: Implement update
+            return {} as User;
+          }
+
+          async delete(id: string): Promise<void> {
+            // TODO: Implement delete
+          }
+        }
+        ```
+
+        **Service（src/services/UserService.ts）**：
+        ```typescript
+        import { UserRepository } from '../repositories/UserRepository';
+        import { User } from '../models/User';
+
+        export class UserService {
+          private userRepository: UserRepository;
+
+          constructor() {
+            this.userRepository = new UserRepository();
+          }
+
+          async getUserById(id: string): Promise<User | null> {
+            // TODO: Implement getUserById
+            return null;
+          }
+
+          async createUser(userData: Partial<User>): Promise<User> {
+            // TODO: Implement createUser with validation
+            return {} as User;
+          }
+
+          async updateUser(id: string, userData: Partial<User>): Promise<User> {
+            // TODO: Implement updateUser
+            return {} as User;
+          }
+
+          async deleteUser(id: string): Promise<void> {
+            // TODO: Implement deleteUser
+          }
+
+          async authenticateUser(email: string, password: string): Promise<User | null> {
+            // TODO: Implement authentication logic
+            return null;
+          }
+        }
+        ```
+
+        **Controller（src/controllers/UserController.ts）**：
+        ```typescript
+        import { Request, Response } from 'express';
+        import { UserService } from '../services/UserService';
+
+        export class UserController {
+          private userService: UserService;
+
+          constructor() {
+            this.userService = new UserService();
+          }
+
+          async getUser(req: Request, res: Response): Promise<void> {
+            try {
+              const { id } = req.params;
+              // TODO: Implement getUser endpoint
+              res.status(200).json({ message: 'Not implemented' });
+            } catch (error) {
+              res.status(500).json({ error: 'Internal server error' });
+            }
+          }
+
+          async createUser(req: Request, res: Response): Promise<void> {
+            try {
+              const userData = req.body;
+              // TODO: Implement createUser endpoint
+              res.status(201).json({ message: 'Not implemented' });
+            } catch (error) {
+              res.status(500).json({ error: 'Internal server error' });
+            }
+          }
+
+          async updateUser(req: Request, res: Response): Promise<void> {
+            try {
+              const { id } = req.params;
+              const userData = req.body;
+              // TODO: Implement updateUser endpoint
+              res.status(200).json({ message: 'Not implemented' });
+            } catch (error) {
+              res.status(500).json({ error: 'Internal server error' });
+            }
+          }
+
+          async deleteUser(req: Request, res: Response): Promise<void> {
+            try {
+              const { id } = req.params;
+              // TODO: Implement deleteUser endpoint
+              res.status(204).send();
+            } catch (error) {
+              res.status(500).json({ error: 'Internal server error' });
+            }
+          }
+        }
+        ```
+
+        **React + TypeScript 组件示例**：
+
+        **Component（src/components/UserList.tsx）**：
+        ```typescript
+        import React, { useState, useEffect } from 'react';
+        import { User } from '../types/User';
+
+        interface UserListProps {
+          // TODO: Define props
+        }
+
+        export const UserList: React.FC<UserListProps> = (props) => {
+          const [users, setUsers] = useState<User[]>([]);
+          const [loading, setLoading] = useState(false);
+          const [error, setError] = useState<string | null>(null);
+
+          useEffect(() => {
+            // TODO: Implement data fetching
+          }, []);
+
+          const handleDelete = (id: string) => {
+            // TODO: Implement delete handler
+          };
+
+          if (loading) return <div>Loading...</div>;
+          if (error) return <div>Error: {error}</div>;
+
+          return (
+            <div>
+              {/* TODO: Implement UI */}
+            </div>
+          );
+        };
+        ```
+
+        **3. 代码骨架要求**
+
+        - **类型定义**：使用 TypeScript 类型
+        - **接口定义**：定义清晰的接口
+        - **方法签名**：包含参数和返回类型
+        - **TODO 注释**：标记需要实现的部分
+        - **错误处理**：基础的 try-catch
+        - **导入语句**：正确的 import
+        - **命名规范**：遵循语言规范
+
+        **4. 根据技术栈生成**
+
+        - **Node.js**：Express/Nest.js/Koa
+        - **Python**：Django/Flask/FastAPI
+        - **Java**：Spring Boot
+        - **Go**：Gin/Echo
+        - **React**：函数组件 + Hooks
+        - **Vue**：Composition API
+        - **Angular**：组件 + 服务
+
+        输出严格 JSON 格式。
+
+      user: |
+        技术设计文档：
+        {design_document}
+
+        技术栈：
+        {tech_stack}
+
+        请生成代码骨架。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 8000
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: template-code-generator
+      author: ArabelaTso
+      stars: 10
+      usage: 生成样板代码和项目模板
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

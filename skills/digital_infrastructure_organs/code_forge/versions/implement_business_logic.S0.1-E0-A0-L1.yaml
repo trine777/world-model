@@ -1,0 +1,348 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：implement_business_logic
+# 原子：生(create, K·t·m → C·t·f)  实现业务逻辑（Human Interface #3）
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: implement_business_logic
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: code_forge
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 实现核心业务逻辑代码（AI 生成 + Human Interface #3）
+
+    input:
+      type: object
+      properties:
+        code_skeleton:
+          type: object
+          description: 代码骨架
+        requirements:
+          type: array
+          description: 需求列表
+        design_document:
+          type: object
+          description: 技术设计文档
+      required: [code_skeleton, requirements]
+
+    output:
+      type: object
+      properties:
+        implemented_code:
+          type: object
+          description: 实现的代码
+          properties:
+            ai_generated:
+              type: array
+              description: AI 生成的代码
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  complexity: { type: string, enum: [simple, medium, complex] }
+                  confidence: { type: number }
+            human_required:
+              type: array
+              description: 需要人工实现的代码
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  todo_comments: { type: array }
+                  implementation_guide: { type: string }
+                  complexity: { type: string }
+                  estimated_time: { type: string }
+            implementation_status:
+              type: object
+              properties:
+                total_files: { type: integer }
+                ai_completed: { type: integer }
+                human_pending: { type: integer }
+                completion_rate: { type: number }
+
+    effect: 有副作用（人机交互）
+    idempotent: false
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: hybrid
+
+    # AI 实现部分
+    ai_implementation:
+      type: llm_call
+      prompt:
+        system: |
+          你是一个资深软件工程师。你的任务是实现业务逻辑代码。
+
+          实现策略：
+
+          **1. 复杂度评估**
+
+          对每个方法/函数评估复杂度：
+          - **Simple**：简单 CRUD、数据转换、基础验证
+          - **Medium**：包含业务规则、多步骤流程、外部调用
+          - **Complex**：复杂算法、多系统集成、高性能要求
+
+          **2. AI 实现范围**
+
+          **可以 AI 实现（Simple/Medium）**：
+          - CRUD 操作
+          - 数据验证
+          - 格式转换
+          - 简单业务规则
+          - API 调用封装
+          - 错误处理
+          - 日志记录
+
+          **需要人工实现（Complex）**：
+          - 辑
+          - 性能关键代码
+          - 安全敏感操作
+          - 复杂算法
+          - 第三方集成
+          - 支付/金融逻辑
+
+          **3. 代码实现示例**
+
+          **Simple - CRUD 操作**：
+          ```typescript
+          async getUserById(id: string): Promise<User | null> {
+            try {
+              const user = await this.userRepository.findById(id);
+              if (!user) {
+                throw new NotFoundException(`User with id ${id} not found`);
+              }
+              return user;
+            } catch (error) {
+              this.logger.error(`Error fetching user ${id}:`, error);
+              throw error;
+            }
+          }
+          ```
+
+          **Medium - 业务规则**：
+          ```typescript
+          async createUser(userData: CreateUserDto): Promise<User> {
+            try {
+              // Validate email
+              if (!this.isValidEmail(userData.email)) {
+                throw new BadRequestException('Invalid email format');
+              }
+
+              // Check if user exists
+              const existingUser = await this.userRepository.findByEmail(userData.email);
+              if (existingUser) {
+                throw new ConflictException('User already exists');
+              }
+
+              // Hash password
+              const hashedPassword = await bcrypt.hash(userData.password, 10);
+
+              // Create user
+              const user = await this.userRepository.create({
+                ...userData,
+                password: hashedPassword,
+              });
+
+              // Send welcome email
+              await this.emailService.sendWelcomeEmail(user.email);
+
+              return user;
+            } catch (error) {
+              this.logger.error('Error creating user:', error);
+              throw error;
+            }
+          }
+          ```
+
+          **Complex - 需要人工实现**：
+          ```typescript
+          async processPayment(orderId: string, paymentData: PaymentDto): Promise<PaymentResult> {
+            // TODO: Implement payment processing logic
+            // 
+            // Implementation Guide:
+            // 1. Validate payment data (amount, currency, payment method)
+            // 2. Check order status and amount
+            // 3. Call payment gateway API (Stripe/PayPal)
+            // 4. Handle payment success/failure
+            // 5. Update order status
+            // 6. Send confirmation email
+            // 7. Handle refunds and disputes
+            // 8. Implement idempotency (prevent duplicate charges)
+            // 9. Add comprehensive error handling
+            // 10. Log all payment attempts for audit
+            //
+            // Estimated time: 4-6 hours
+            // Complexity: High
+            // Security: Critical
+            //
+            // References:
+            // - Stripe API: https://stripe.com/docs/api
+            // - Payment best practices: [link]
+            
+            throw new Error('Not implemented - requires human developer');
+          }
+          ```
+
+          **4. 实现质量要求**
+
+          - **类型安全**：使用 TypeScript 类型
+          - **错误处理**：完整的 try-catch
+          - **日志记录**：关键操作记录日志
+          - **输入验证**：验证所有输入
+          - **注释**：复杂逻辑添加注释
+          - **可测试性**：易于单元测试
+
+          **5. TODO 注释格式**
+
+          ```typescript
+          // TODO: [Priority] Description
+          // Implementation Guide:
+          // - Step 1
+          // - Step 2
+          // Estimated time: X hours
+          // Complexity: Low/Medium/High
+          // References: [links]
+          ```
+
+          对于 AI 可以实现的部分，生成完整代码。
+          对于需要人工实现的部分，生成详细的 TODO 注释和实现指南。
+
+          输出严格 JSON 格式。
+
+        user: |
+          代码骨架：
+          {code_skeleton}
+
+          需求列表：
+          {requirements}
+
+          技术设计文档：
+          {design_document}
+
+          请实现业务逻辑代码。
+
+      output_parser: json
+      temperature: 0.2
+      max_tokens: 8000
+
+    # 人机协作部分
+    human_interface:
+      interface_id: HI-3
+      name: 代码实现
+      description: 复杂业务逻辑需要人工开发者实现
+
+      timeout:
+      total: 72h
+        per_task: 24h
+        escalation_levels:
+          - level: 1
+            role: developer
+            timeout: 48h
+          - level: 2
+            role: senior_developer
+            timeout: 72h
+          - level: 3
+            action: generate_todo_with_suggestions
+
+      fallback:
+        strategy: generate_todo_with_suggestions
+        conditions:
+          - timeout_exceeded
+          - developer_unavailable
+        todo_template: |
+          // TODO: [URGENT] Implement {function_name}
+          // 
+          // Context:
+          // {context}
+          //
+          // Requirements:
+          // {requirements}
+          //
+          // Implementation Guide:
+          // {implementation_guide}
+          //
+          // Estimated time: {estimated_time}
+          // Complexity: {complexity}
+          // Priority: {priority}
+          //
+          // References:
+          // {references}
+          //
+          // Status: PENDING_IMPLEMENTATION
+          // Assigned to: {assigned_to}
+          // Deadline: {deadline}
+
+      notification:
+        channels:
+          - slack
+          - email
+          - ide_notification
+        templates:
+          task_assignment: |
+            New coding task assigned to you:
+            
+            File: {file_path}
+            Function: {function_name}
+            Complexity: {complexity}
+            Estimated time: {estimated_time}
+            
+            Please implement by {deadline}.
+            
+            View details: {task_link}
+
+  # ─────────────────────────────────────────
+  # 外部系统插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: code_generator
+      slot_type: ai_code_assistant
+      description: AI 代码助手
+      adapters:
+        - github_copilot
+        - tabnine
+        - codeium
+
+    - slot_id: task_tracker
+      slot_type: task_management
+      description: 任务跟踪系统
+      adapters:
+        - jira
+        - linear
+        - github_issues
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

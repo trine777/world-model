@@ -1,0 +1,252 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：design_nfr_strategy
+# 原子：生(create, K·t·m → K·t·m)  性能/安全/扩展性/数据迁移方案
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: design_nfr_strategy
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: architecture_designer
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → K·t·m
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 非功能性需求（NFR）方案设计：性能、安全、扩展性、数据迁移
+
+    input:
+      type: object
+      properties:
+        requirements:
+          type: array
+          description: 需求列表（含 NFR）
+        tech_stack:
+          type: object
+          description: 技术栈
+      required: [requirements, tech_stack]
+
+    output:
+      type: object
+      properties:
+        nfr_strategy:
+          type: object
+          description: NFR 策略
+          properties:
+            performance:
+              type: object
+              description: 性能方案
+              properties:
+                targets:
+                  type: object
+                  properties:
+                    response_time: { type: string, description: "响应时间目标（如 P95 < 200ms）" }
+                    throughput: { type: string, description: "吞吐量目标（如 10000 QPS）" }
+                    concurrent_users: { type: integer }
+                strategies:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      strategy: { type: string }
+                      description: { type: string }
+                      implementation: { type: string }
+                caching:
+                  type: object
+                  properties:
+                    layers: { type: array, description: "缓存层级（CDN、应用缓存、数据库缓存）" }
+                    cache_policy: { type: string }
+                    invalidation_strategy: { type: string }
+                database_optimization:
+                  type: object
+                  properties:
+                    indexing: { type: array }
+                    query_optimization: { type: array }
+                    connection_pooling: { type: object }
+                    read_write_splitting: { type: boolean }
+            security:
+              type: object
+              description: 安全方案
+              properties:
+                authentication:
+                  type: object
+                  properties:
+                    method: { type: string }
+                    mfa_enabled: { type: boolean }
+                authorization:
+                  type: object
+                  properties:
+                    model: { type: string, enum: [RBAC, ABAC, ACL] }
+                    implementation: { type: string }
+                data_protection:
+                  type: object
+                  properties:
+                    encryption_at_rest: { type: boolean }
+                    encryption_in_transit: { type: boolean }
+                    sensitive_data_masking: { type: boolean }
+                    pii_handling: { type: string }
+                security_measures:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      measure: { type: string }
+                      description: { type: string }
+                      priority: { type: string, enum: [critical, high, medium, low] }
+                compliance:
+                  type: array
+                  description: "合规要求（GDPR、HIPAA、PCI-DSS等）"
+            scalability:
+              type: object
+              description: 扩展性方案
+              properties:
+                horizontal_scaling:
+                  type: object
+                  properties:
+                    enabled: { type: boolean }
+                    strategy: { type: string }
+                    auto_scaling: { type: object }
+                vertical_scaling:
+                  type: object
+                  properties:
+                    enabled: { type: boolean }
+                    limits: { type: object }
+                load_balancing:
+                  type: object
+                  properties:
+                    algorithm: { type: string, enum: [round_robin, least_connections, ip_hash, weighted] }
+                    health_check: { type: object }
+                database_scaling:
+                  type: object
+                  properties:
+                    sharding: { type: boolean }
+                    replication: { type: string, enum: [master_slave, master_master, cluster] }
+                    partitioning: { type: boolean }
+            availability:
+              type: object
+              description: 可用性方案
+              properties:
+                target_sla: { type: string, description: "目标 SLA（如 99.9%）" }
+                redundancy:
+                  type: object
+                  properties:
+                    multi_az: { type: boolean }
+                    multi_region: { type: boolean }
+                disaster_recovery:
+                  type: object
+                  properties:
+                    rpo: { type: string, description: "恢复点目标" }
+                    rto: { type: string, description: "恢复时间目标" }
+                    backup_strategy: { type: string }
+                    failover_strategy: { type: string }
+            migration:
+              type: object
+              description: 数据迁移方案
+              properties:
+                migration_type: { type: string, enum: [big_bang, phased, parallel_run, strangler_fig] }
+                steps:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      step: { type: string }
+                      description: { type: string }
+                      duration: { type: string }
+                      rollback_plan: { type: string }
+                data_validation: { type: string }
+                cutover_plan: { type: string }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个系统架构专家，专注于非功能性需求（NFR）设计。
+
+        NFR 设计维度：
+
+        **1. 性能（Performance）**
+        - 响应时间：P50/P95/P99 延迟
+        - 吞吐量：QPS/TPS
+        - 并发：同时在线用户数
+        - 优化策略：缓存、CDN、数据库优化、异步处理
+
+        **2. 安全（Security）**
+        - 认证：JWT、OAuth2、SSO
+        - 授权：RBAC（基于角色）、ABAC（基于属性）
+        - 数据保护：加密（静态/传输）、脱敏
+        - 防护：SQL 注入、XSS、CSRF、DDoS
+        - 合规：GDPR、HIPAA、PCI-DSS
+
+        **3. 扩展性（Scalability）**
+        - 水平扩展：增加服务器数量
+        - 垂直扩展：增加单机资源
+        - 负载均衡：轮询、最少连接、IP Hash
+        - 数据库扩展：分库分表、读写分离、主从复制
+
+        **4. 可用性（Availability）**
+        - SLA 目标：99.9%（年停机 8.76h）、99.99%（52.6min）
+        - 冗余：多可用区、多地域
+        - 容灾：RPO（恢复点）、RTO（恢复时间）
+        - 故障转移：主备切换、自动故障转移
+
+        **5. 数据迁移（Migration）**
+        - Big Bang：一次性切换
+        - Phased：分阶段迁移
+        - Parallel Run：新旧系统并行
+        - Strangler Fig：逐步替换
+
+        对每个 NFR：
+        1. 设定量化目标
+        2. 设计实现策略
+        3. 评估成本和风险
+        4. 制定验证方案
+
+        输出严格 JSON 格式。
+
+      user: |
+        需求列表：
+        {requirements}
+
+        技术栈：
+        {tech_stack}
+
+        请设计 NFR 方案。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 5000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

@@ -1,0 +1,84 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 器官钉：acceptance_gateway
+# 原子：聚(orchestrate, K·t·m → K·t·m)  验收编排
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: acceptance_gateway
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: acceptance_gateway
+
+  atom:
+    transform_type: 聚
+    method: orchestrate
+    object: K·t·m → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+    description: 验收关卡：质量验收和用户验收测试（Human Interface #4）
+    input:
+      type: object
+      properties:
+        code_artifacts: { type: object }
+        test_results: { type: object }
+        requirements: { type: array }
+    output:
+      type: object
+      properties:
+        acceptance_result:
+          type: object
+          properties:
+            requirement_fulfillment: { type: object }
+            uat_result: { type: object }
+            quality_gates: { type: object }
+            user_feedback: { type: object }
+            acceptance_report: { type: object }
+            approved: { type: boolean }
+
+  orchestration:
+    type: sequential
+    steps:
+      - step: 1
+        action_nail: validate_requirement_fulfillment
+        input:
+          code_artifacts: ${input.code_artifacts}
+          requirements: ${input.requirements}
+        output: requirement_fulfillment
+
+      - step: 2
+        action_nail: execute_uat
+        input:
+          code_artifacts: ${input.code_artifacts}
+          requirements: ${input.requirements}
+        output: uat_result
+        human_interface:
+          timeout: 48h
+          fallback: auto_pass_with_risk_flag
+
+      - step: 3
+        action_nail: check_quality_gates
+        input:
+          test_results: ${input.test_results}
+          code_artifacts: ${input.code_artifacts}
+        output: quality_gates
+
+      - step: 4
+        action_nail: collect_user_feedback
+        input:
+          uat_result: ${step2.uat_result}
+        output: user_feedback
+
+      - step: 5
+        action_nail: generate_acceptance_report
+        input:
+          requirement_fulfillment: ${step1.requirement_fulfillment}
+          uat_result: ${step2.uat_result}
+          quality_gates: ${step3.quality_gates}
+          user_feedback: ${step4.user_feedback}
+        output: acceptance_report
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

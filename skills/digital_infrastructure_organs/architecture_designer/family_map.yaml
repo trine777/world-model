@@ -1,0 +1,43 @@
+family:
+  id: architecture_designer
+  name: 架构设计器家族
+  english: Architecture Designer Family
+  parent_petal: digital_infrastructure
+  parent_organ: xingkongzuo
+  responsibilities:
+  - '行械钉: analyze_system_boundary'
+  - '行械钉: select_tech_stack'
+  - '行械钉: design_database_schema'
+  - '行械钉: design_api_contract'
+  - '行械钉: design_nfr_strategy'
+  - '行械钉: compose_candidate_solutions'
+  - '行械钉: generate_design_doc'
+  atomic_theory:
+    atom_count: 7
+    complexity: 中等
+  member_nails:
+    action_nails:
+    - analyze_system_boundary
+    - select_tech_stack
+    - design_database_schema
+    - design_api_contract
+    - design_nfr_strategy
+    - compose_candidate_solutions
+    - generate_design_doc
+    organ_nails:
+    - architecture_designer
+  versioning:
+    strategy: seal
+    format: S{seed}-E{evolution}-A{adaptation}-L{lineage}
+    primary_version: S0.1-E0-A0-L1
+  external_slots:
+  - slot_id: database_tools
+    slot_type: external_system
+    description: database_tools 插槽
+  - slot_id: api_design_tools
+    slot_type: external_system
+    description: api_design_tools 插槽
+  lifecycle:
+    status: active
+    created: '2026-02-23'
+    version: S0.1-E0-A0-L1

@@ -1,0 +1,143 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 器官钉：requirement_clarifier
+# 原子：聚(aggregate, K·t·m)  需求澄清编排器
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: requirement_clarifier
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_clarifier
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 聚
+    method: aggregate
+    object: K·t·m
+    state_transition: K → K
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 需求澄清编排器，协调歧义检测、问题生成、人类交互、输入验证、冲突检测全流程
+
+    input:
+      type: object
+      properties:
+        requirements:
+          type: array
+          description: 待澄清的需求列表
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+              confidence: { type: number, description: "置信度 0-1" }
+        existing_requirements:
+          type: array
+          description: 已有需求列表（用于冲突检测）
+        timeout:
+          type: integer
+          description: 人类响应超时时间（秒）
+          default: 86400  # 24小时
+      required: [requirements]
+
+    output:
+      type: object
+      properties:
+        clarified_requirements:
+          type: array
+          description: 澄清后的需求列表
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+              clarifications: { type: array }
+              conflicts: { type: array }
+              status: { type: string, enum: [clarified, timeout_fallback] }
+        stats:
+          type: object
+          properties:
+            total_ambiguous: { type: integer }
+            clarified_count: { type: integer }
+            timeout_count: { type: integer }
+            conflict_count: { type: integer }
+
+    effect: 有副作用（调用人类接口）
+    idempotent: false
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: orchestration
+
+    workflow:
+      - step: detect_ambiguity
+        action: detect_ambiguity
+        input: requirements
+        description: 识别歧义需求
+
+      - step: generate_questions
+        action: generate_clarification
+        input: ambiguous_requirements
+        description: 生成澄清问题
+        condition: has_ambiguous_requirements
+
+      - step: wait_for_human
+        slot: human_interface
+        input: clarification_questions
+        timeout: "{{ timeout }}"
+        description: 等待人类响- step: validate_input
+        action: validate_human_input
+        input: human_responses
+        description: 验证人类输入
+
+      - step: retry_if_invalid
+        condition: validation_failed
+        loop:
+          actions: [wait_for_human, validate_human_input]
+          max_iterations: 2
+        description: 输入无效时重试
+
+      - step: detect_conflicts
+        action: detect_conflict
+        input: [clarified_requirements, existing_requirements]
+        description: 检测需求冲突
+
+      - step: fallback_on_timeout
+        action: fallback_default_priority
+        condition: timeout_occurred
+        description: 超时降级策略
+
+    dependencies:
+      - detect_ambiguity
+      - generate_clarification
+      - validate_human_input
+      - detect_conflict
+      - fallback_default_priority
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

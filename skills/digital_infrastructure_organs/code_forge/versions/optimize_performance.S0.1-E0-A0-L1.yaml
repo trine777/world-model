@@ -1,0 +1,87 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：optimize_performance
+# 原子：变(transform, C·t·f → C·t·f)  优化性能
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: optimize_performance
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: code_forge
+
+  atom:
+    transform_type: 变
+    method: transform
+    object: C·t·f → C·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 性能优化（算法、数据结构、查询）
+
+    input:
+      type: object
+      properties:
+        source_code: { type: object }
+        quality_review: { type: object }
+      required: [source_code, quality_review]
+
+    output:
+      type: object
+      properties:
+        optimized_code:
+          type: object
+          properties:
+            files: { type: array }
+            optimizations: { type: array }
+            performance_improvement: { type: string }
+            benchmarks: { type: object }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是性能优化专家。优化策略：
+        
+        1. 算法优化：
+           - 降低时间复杂度（O(n²) → O(n log n)）
+           - 使用高效数据结构（HashMap、Set）
+           - 避免嵌套循环
+        
+        2. 数据库优化：
+           - 添加索引
+           - 避免 N+1 查询
+           - 使用批量操作
+           - 查询优化（SELECT 指定字段）
+        
+        3. 缓存策略：
+           - 内存缓存（Redis）
+           - 查询结果缓存
+           - 计算结果缓存
+        
+        4. 异步处理：
+           - 使用 Promise.all
+           - 消息队列
+           - 后台任务
+        
+        5. 资源优化：
+           - 连接池
+           - 对象复用
+           - 内存管理
+
+        输出严格 JSON 格式。
+      user: |
+        源代码：{source_code}
+        质量审查：{quality_review}
+        请优化性能。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

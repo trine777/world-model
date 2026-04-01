@@ -1,0 +1,54 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：run_unit_tests
+# 原子：判(evaluate, C·t·f → K·t·m)  执行单元测试
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: run_unit_tests
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: test_automation_engine
+
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: C·t·f → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+    description: 执行单元测试并收集结果
+    input:
+      type: object
+      properties:
+        code_artifacts: { type: object }
+    output:
+      type: object
+      properties:
+        unit_tests:
+          type: object
+          properties:
+            total: { type: integer }
+            passed: { type: integer }
+            failed: { type: integer }
+            skipped: { type: integer }
+            duration: { type: number }
+            failures: { type: array }
+            coverage: { type: object }
+
+  implementation:
+    type: command_execution
+    commands:
+      - name: run_jest
+        condition: ${tech_stack.test_framework == 'jest'}
+        command: npm test -- --coverage --json --outputFile=test-results.json
+      - name: run_vitest
+        condition: ${tech_stack.test_framework == 'vitest'}
+        commt run --coverage --reporter=json --outputFile=test-results.json
+      - name: run_pytest
+        condition: ${tech_stack.test_framework == 'pytest'}
+        command: pytest --cov --json-report --json-report-file=test-results.json
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,74 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：refactor_code
+# 原子：变(transform, C·t·f → C·t·f)  重构代码
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: refactor_code
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: code_forge
+
+  atom:
+    transform_type: 变
+    method: transform
+    object: C·t·f → C·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 根据审查结果重构代码
+
+    input:
+      type: object
+      properties:
+        source_code: { type: object }
+        quality_review: { type: object }
+      required: [source_code, quality_review]
+
+    output:
+      type: object
+      properties:
+        refactored_code:
+          type: object
+          properties:
+            files: { type: array }
+            refactoring_applied: { type: array }
+            improvement_summary: { type: string }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是重构专家。重构技术：
+        1. 提取方法（Extract Method）
+        2. 提取类（Extract Class）
+        3. 移动方法（Move Method）
+        4. 重命名（Rename）
+        5. 简化条件表达式
+        6. 消除重复代码
+        7. 引入参数对象
+        8. 替换算法
+
+        重构原则：
+        - 保持功能不变
+        - 小步重构
+        - 每步运行测试
+        - 改善代码结构
+
+        输出严格 JSON 格式。
+      user: |
+        源代码：{source_code}
+        质量审查：{quality_review}
+        请重构代码。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

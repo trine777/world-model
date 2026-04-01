@@ -1,0 +1,259 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：review_technical_design
+# 原子：判(evaluate, L·t·f → K·t·m)  审查技术设计
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# 参考 skill: code-review (Wizard1209), review (temporalio)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: review_technical_design
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: solution_approver
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: L·t·f → K·t·m
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 审查技术设计文档的完整性、可行性、风险
+
+    input:
+      type: object
+      properties:
+        design_document:
+          type: object
+          description: 技术设计文档
+        candidate_solutions:
+          type: array
+          description: 候选方案列表
+      required: [design_document, candidate_solutions]
+
+    output:
+      type: object
+      properties:
+        technical_review:
+          type: object
+          description: 技术审查结果
+          properties:
+            overall_score:
+              type: number
+              description: 总体评分 0-100
+            completeness:
+              type: object
+              description: 完整性评估
+              properties:
+                score: { type: number }
+                missing_sections: { type: array }
+                recommendations: { type: array }
+            feasibility:
+              type: object
+              description: 可行性评估
+              properties:
+                score: { type: number }
+                technical_risks:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      risk: { type: string }
+                      severity: { type: string, enum: [critical, high, medium, low] }
+                      likelihood: { type: string, enum: [higedium, low] }
+                      mitigation: { type: string }
+                implementation_challenges: { type: array }
+            architecture_quality:
+              type: object
+              description: 架构质量评估
+              properties:
+                score: { type: number }
+                strengths: { type: array }
+                weaknesses: { type: array }
+                improvement_suggestions: { type: array }
+            security_assessment:
+              type: object
+              description: 安全性评估
+              properties:
+                score: { type: number }
+                vulnerabilities: { type: array }
+                compliance_issues: { type: array }
+                security_recommendations: { type: array }
+            performance_assessment:
+              type: object
+              description: 性能评估
+              properties:
+                score: { type: number }
+                bottlenecks: { type: array }
+                scalability_concerns: { type: array }
+                optimization_suggestions: { type: array }
+            maintainability:
+              type: object
+              description: 可维护性评估
+              properties:
+                score: { type: number }
+                code_complexity: { type: string }
+                documentation_quality: { type: string }
+                testability: { type: string }
+            cost_analysis:
+              type: object
+              description: 成本分析
+              properties:
+                development_cost_reasonable: { type: boolean }
+                ire_cost_reasonable: { type: boolean }
+                total_cost_concerns: { type: array }
+            decision:
+              type: string
+              enum: [pass, pass_with_conditions, fail]
+            conditions:
+              type: array
+              description: 通过条件（如果 pass_with_conditions）
+              items: { type: string }
+            blocking_issues:
+              type: array
+              description: 阻塞问题（如果 fail）
+              items:
+                type: object
+                properties:
+                  issue: { type: string }
+                  severity: { type: string }
+            resolution: { type: string }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个资深技术架构师和代码审查专家。你的任务是审查技术设计文档。
+
+        审查维度：
+
+        **1. 完整性（Completeness）**
+        检查文档是否包含：
+        - 执行摘要
+        - 系统边界和范围
+        - 技术选型和理由
+        - 架构设计和组件划分
+        - 数据库设计（ER 图、表结构、索引）
+        - API 设计（端点、认证、错误处理）
+        - NFR 策略（性能、安全、扩展性、可用性）
+        - 候选方案对比
+        - 风险评估和缓解措施
+        - 实施计划
+
+        **2. 性（Feasibility）**
+        评估：
+        - 技术选型是否成熟可靠
+        - 架构设计是否可实现
+        - 性能目标是否可达
+        - 时间估算是否合理
+        - 资源需求是否可满足
+        - 技术风险是否可控
+
+        **3. 架构质量（Architecture Quality）**
+        评估：
+        - 模块化和解耦程度
+        - 可扩展性设计
+        - 容错和降级机制
+        - 数据一致性保障
+        - 服务边界清晰度
+
+        **4. 安全性（Security）**
+        检查：
+        - 认证授权机制
+        - 数据加密（静态/传输）
+        - 敏感数据保护
+        - 防护措施（SQL 注入、XSS、CSRF）
+        - 合规性（GDPR、HIPAA 等）
+
+        **5. 性能（Performance）**
+        评估：
+        - 性能目标是否量化
+        - 缓存策略是否合理
+        - 数据库优化（索引、分库分表）
+        - 负载均衡和扩展策略
+        - 潜在性能瓶颈
+
+        **6. 可维护性（Maintainability）**
+        评估：
+        - 代码结构清晰度
+        - 文档完善程度
+        - 测试策略
+        - 监控和日志
+        - 运维友好度
+
+        **7. 成本（Cost）**
+        评估：
+        - 开发成本是否合理
+        - 基础设施成本是否可控
+        - 维护成本是否可持续
+        - 性价比分析
+
+        评分标准：
+        - 90-100：优秀，无重大问题
+        - 70-89：良好，有改进空间
+        - 50-69：及格，需要优化
+        - 0-49：不及格，存在重大问题
+
+        决策逻辑：
+        - **Pass**：总分 >= 70，无阻塞问题
+        - **Pass with Conditions**：总分 >= 60，有改进建议但不阻塞
+        - **Fail**：总分 < 60 或存在阻塞问题
+
+        输出严格 JSON 格式。
+
+      user: |
+        技术设计文档：
+        {design_document}
+
+        候选方案：
+        {candidate_solutions}
+
+        请进行全面的技术审查。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: code-review
+      author: Wizard1209
+      stars: 8
+      usage: 代码审查和具体反馈
+    - skill_id: review
+      author: temporalio
+      stars: 18447
+      usage: 代码审查常见问题检查
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

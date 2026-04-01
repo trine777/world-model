@@ -1,0 +1,23 @@
+nail:
+  id: create_incident_ticket
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: incident_escalator
+  
+  signature:
+    description: create_incident_ticket
+    input: { type: object }
+    output: { type: object }
+  
+  implementation:
+    type: llm_call
+    prompt:
+      system: "你是事件管理专家。"
+      user: "请执行 create_incident_ticket。"
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

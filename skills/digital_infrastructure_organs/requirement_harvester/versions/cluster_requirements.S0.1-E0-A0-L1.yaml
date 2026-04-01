@@ -1,0 +1,116 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：cluster_requirements
+# 原子：构(group, L·s·m → K·g·m)  自动聚类相似需求
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: cluster_requirements
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_harvester
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 构
+    method: group
+    object: L·s·m → K·g·m
+    state_transition: 生 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 自动聚类相似需求，提取实体关系
+
+    input:
+      type: object
+      properties:
+        raw_requirements:
+          type: array
+          description: 原始需求列表
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              content: { type: string }
+              source: { type: string }
+              metadata: { type: object }
+      required: [raw_requirements]
+
+    output:
+      type: object
+      properties:
+        clustered_requirements:
+          type: array
+          description: 聚类后的需求组
+          items:
+            type: object
+            properties:
+              cluster_id: { type: string }
+              cluster_name: { type: string }
+              requirements: { type: array }
+              entities: { type: array }
+              relationships: { type: array }
+              similarity_score: { type: number }
+        stats:
+          type: object
+          properties:
+            total_clusters: { type: integer }
+            avg_cluster_size: { type: number }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个需求分析专家。你的任务是将原始需求进行聚类，识别相似的需求并分组。
+
+        聚类维度：
+        1. 功能相似性：功能目标是否相同或相关
+        2. 用户群体：是否针对相同的用户群体
+        3. 技术领域：是否涉及相同的技术栈或模块
+        4. 业务价值：是否解决相同的业务问题
+
+        对每个聚类：
+        1. 提取关键实体（用户、功能、模块、数据等）
+        2. 识别实体间的关系（依赖、关联、冲突等）
+        3. 计算聚类内需求的相似度
+
+        输出严格 JSON 格式。
+
+      user: |
+        原始需求列表：
+        {raw_requirements}
+
+        请对这些需求进行聚类分析，提取实体和关系。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 3000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

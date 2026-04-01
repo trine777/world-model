@@ -1,0 +1,150 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：generate_requirement_doc
+# 原子：生(create, K·t·m → L·t·f)  生成结构化需求文档 + 排期计划
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: generate_requirement_doc
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_harvester
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → L·t·f
+    state_transition: 判 → 成
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 生成结构化需求文档和排期计划
+
+    input:
+      type: object
+      properties:
+        assessed_requirements:
+          type: array
+          description: 评估后的需求列表
+        schedule_constraints:
+          type: object
+          description: 排期约束
+          properties:
+            team_capacity: { type: number }
+            sprint_duration: { type: integer, description: "迭代周期（天）" }
+            start_date: { type: string }
+            milestones: { type: array }
+      required: [assessed_requirements]
+
+    output:
+      type: object
+      properties:
+        requirement_doc:
+          type: object
+          description: 结构化需求文档
+          properties:
+            metadata:
+              type: object
+              properties:
+                version: { type: string }
+                created_at: { type: string }
+                author: { type: string }
+            summary:
+              type: object
+              properties:
+                total_requirements: { type: integer }
+                priority_distribution: { type: object }
+                estimated_total_effort: { type: number }
+            requirements:
+              type: array
+              description: 需求详细列表
+            dependency_graph:
+              type: object
+              description: 依赖关系图
+        schedule:
+          type: object
+          description: 排期计划
+          properties:
+            sprints:
+              type: array
+              items:
+                type: object
+                properties:
+                  sprint_id: { type: string }
+                  start_date: { type: string }
+                  end_date: { type: string }
+                  requirements: { type: array }
+                  capacity_utilization: { type: number }
+            milestones:
+              type: array
+            risks:
+              type: array
+              description: 排期风险
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个需求文档撰写专家和项目排期专家。你的任务是生成结构化需求文档和排期计划。
+
+        需求文档结构：
+        1. 元数据：版本、创建时间、作者
+        2. 摘要：总需求数、优先级分布、总工作量
+        3. 需求详细列表：每个需求的完整信息
+        4. 依赖关系图：可视化依赖关系
+
+        排期计划原则：
+        1. 优先级优先：P0 > P1 > P2 > P3
+        2. 依赖关系：被依赖的需求优先
+        3. 资源平衡：每个迭代的工作量不超过团队容量
+        4. 风险识别：标识排期风险（资源不足、依赖阻塞等）
+
+        排期输出：
+        - sprints: 迭代列表，每个迭代包含需求、时间、容量利用率
+        - milestones: 里程碑列表
+        - risks: 排期风险列表
+
+        输出严格 JSON 格式。
+
+      user: |
+        评估后的需求列表：
+        {assessed_requirements}
+
+        排期约束：
+        {schedule_constraints}
+
+        请生成结构化需求文档和排期计划。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 5000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clari0
+      robustness: 0.0
+      generalization: 0.0

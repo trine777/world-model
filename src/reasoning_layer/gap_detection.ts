@@ -1,0 +1,320 @@
+// ============================================================
+// RSN-001~004: Gap Detection
+// 001: 输出无消费者  002: 输入无生产者
+// 003: 领域空白检测  004: 孤立节点检测
+//
+// 去重策略：每个检测阶段用 canonical key (gap_type + node_id)
+// 归并，避免多 pass 重复命中同一个 gap。
+// ============================================================
+
+import type { WorldGraph } from "../object_layer/world_graph.js";
+import type { StructureNode, FlowNode, AnyWorldNode } from "../object_layer/nodes.js";
+import type { GapSignal } from "./types.js";
+
+/** Sink 类型的 structure_type — 这些节点的输出不需要消费者 */
+const SINK_STRUCTURE_TYPES = new Set([
+  "api_endpoint_delete",
+  "api_endpoint_void",
+  "sink",
+]);
+
+/** 节点 schema 中标记为 sink 的输出不算 gap */
+function isSinkOutput(node: AnyWorldNode): boolean {
+  if (node.type !== "structure") return false;
+  const s = node as StructureNode;
+  // 显式 sink 标记
+  if (SINK_STRUCTURE_TYPES.has(s.structure_type)) return true;
+  if (s.meta?.sink === true) return true;
+  // API endpoint 且无 output schema → 视为 side-effect endpoint (DELETE/POST void)
+  if (s.structure_type === "api_endpoint") {
+    const outputs = s.schema?.output ?? s.schema?.outputs;
+    if (!outputs || (typeof outputs === "object" && Object.keys(outputs).length === 0)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 检查节点是否应该被推理考虑（排除 deprecated 状态） */
+function shouldConsiderNode(node: AnyWorldNode): boolean {
+  // 排除已废弃的节点
+  if (node.status === "deprecated") return false;
+  return true;
+}
+
+/** 获取节点的所有子节点（递归） */
+function getChildrenRecursive(graph: WorldGraph, nodeId: string): AnyWorldNode[] {
+  const node = graph.getNode(nodeId);
+  if (!node) return [];
+
+  const children: AnyWorldNode[] = [];
+  const nodeWithChildren = node as any;
+
+  if (nodeWithChildren.children) {
+    for (const child of nodeWithChildren.children) {
+      const childNode = graph.getNode(child.child_id);
+      if (childNode && shouldConsiderNode(childNode)) {
+        children.push(childNode);
+        // 递归获取子节点的子节点
+        children.push(...getChildrenRecursive(graph, child.child_id));
+      }
+    }
+  }
+
+  return children;
+}
+
+export class GapDetection {
+  detect(graph: WorldGraph, domain: string): GapSignal[] {
+    const raw: GapSignal[] = [];
+    raw.push(...this.detectOutputNoConsumer(graph, domain));
+    raw.push(...this.detectInputNoProducer(graph, domain));
+    raw.push(...this.detectDomainBlanks(graph, domain));
+    raw.push(...this.detectIsolatedNodes(graph, domain));
+    return this.deduplicate(raw);
+  }
+
+  // --- 去重：canonical key = gap_type + node_id ---
+
+  private deduplicate(gaps: GapSignal[]): GapSignal[] {
+    const seen = new Map<string, GapSignal>();
+    for (const gap of gaps) {
+      // canonical key: gap_type + node_id (or description for gaps without node_id)
+      const qualifier = gap.node_id ?? gap.description;
+      const key = `${gap.type}:${qualifier}:${gap.domain ?? ""}`;
+      const existing = seen.get(key);
+      if (!existing) {
+        seen.set(key, gap);
+      } else {
+        // 合并 suggested_targets（去重）
+        if (gap.suggested_targets?.length) {
+          const merged = new Set(existing.suggested_targets ?? []);
+          for (const t of gap.suggested_targets) merged.add(t);
+          existing.suggested_targets = [...merged];
+        }
+        // 保留更高 severity
+        if (severityRank(gap.severity) > severityRank(existing.severity)) {
+          existing.severity = gap.severity;
+        }
+      }
+    }
+    return [...seen.values()];
+  }
+
+  // RSN-001: 输出无消费者
+  private detectOutputNoConsumer(graph: WorldGraph, domain: string): GapSignal[] {
+    const gaps: GapSignal[] = [];
+    const structures = graph.queryNodes({ type: "structure", domain }) as StructureNode[];
+    const flows = graph.queryNodes({ type: "flow", domain }) as FlowNode[];
+
+    // 只考虑 active 状态的节点
+    const activeStructures = structures.filter(shouldConsiderNode);
+    const activeFlows = flows.filter(shouldConsiderNode);
+
+    // Collect all consumed input fields across flows
+    const consumedInputs = new Set<string>();
+    for (const flow of activeFlows) {
+      for (const inputId of flow.inputs) {
+        consumedInputs.add(inputId);
+      }
+      for (const step of flow.steps) {
+        for (const inputId of step.inputs) {
+          consumedInputs.add(inputId);
+        }
+      }
+    }
+
+    // Check structure nodes that produce outputs but nobody consumes
+    for (const structure of activeStructures) {
+      const outNeighbors = graph.getNeighbors(structure.id, "out", "produces");
+      for (const produced of outNeighbors) {
+        // 跳过 deprecated 节点
+        if (!shouldConsiderNode(produced)) continue;
+        // P2: skip sink-type nodes — their outputs don't need consumers
+        if (isSinkOutput(produced)) continue;
+
+        if (!consumedInputs.has(produced.id)) {
+          const consumers = graph.getNeighbors(produced.id, "out");
+          if (consumers.length === 0) {
+            const suggested_targets = this.findIOMatches(
+              graph, domain, structure, produced.id,
+            );
+            gaps.push({
+              type: "output_no_consumer",
+              node_id: produced.id,
+              domain,
+              severity: "medium",
+              description: `Node "${produced.id}" is produced but has no consumer`,
+              ...(suggested_targets.length > 0 ? { suggested_targets } : {}),
+            });
+          }
+        }
+      }
+    }
+
+    return gaps;
+  }
+
+  // RSN-002: 输入无生产者
+  private detectInputNoProducer(graph: WorldGraph, domain: string): GapSignal[] {
+    const gaps: GapSignal[] = [];
+    const flows = graph.queryNodes({ type: "flow", domain }) as FlowNode[];
+
+    // Collect all produced output node IDs
+    const producedOutputs = new Set<string>();
+    for (const flow of flows) {
+      for (const outputId of flow.outputs) {
+        producedOutputs.add(outputId);
+      }
+      for (const step of flow.steps) {
+        for (const outputId of step.outputs) {
+          producedOutputs.add(outputId);
+        }
+      }
+    }
+
+    // Check flow inputs that have no producer
+    for (const flow of flows) {
+      for (const inputId of flow.inputs) {
+        const node = graph.getNode(inputId);
+        if (!node) continue;
+        const producers = graph.getNeighbors(inputId, "in", "produces");
+        if (producers.length === 0 && !producedOutputs.has(inputId)) {
+          const suggested_targets = this.findIOMatchesForField(graph, domain, inputId);
+          gaps.push({
+            type: "input_no_producer",
+            node_id: inputId,
+            domain,
+            severity: "high",
+            description: `Input "${inputId}" of flow "${flow.id}" has no producer`,
+            ...(suggested_targets.length > 0 ? { suggested_targets } : {}),
+          });
+        }
+      }
+    }
+
+    return gaps;
+  }
+
+  // RSN-003: 领域空白检测
+  private detectDomainBlanks(graph: WorldGraph, domain: string): GapSignal[] {
+    const gaps: GapSignal[] = [];
+    const allNodes = graph.queryNodes({ domain });
+
+    const typeCount: Record<string, number> = {};
+    for (const node of allNodes) {
+      typeCount[node.type] = (typeCount[node.type] ?? 0) + 1;
+    }
+
+    const expectedTypes = ["structure", "flow", "artifact"];
+    for (const t of expectedTypes) {
+      if (!typeCount[t] || typeCount[t] === 0) {
+        gaps.push({
+          type: "domain_blank",
+          domain,
+          severity: "medium",
+          description: `Domain "${domain}" has no "${t}" nodes`,
+        });
+      }
+    }
+
+    return gaps;
+  }
+
+  // RSN-004: 孤立节点检测
+  private detectIsolatedNodes(graph: WorldGraph, domain: string): GapSignal[] {
+    const gaps: GapSignal[] = [];
+    const allNodes = graph.queryNodes({ domain });
+
+    for (const node of allNodes) {
+      if (node.type === "intent_snapshot") continue;
+      const neighbors = graph.getNeighbors(node.id, "both");
+      if (neighbors.length === 0) {
+        gaps.push({
+          type: "isolated_node",
+          node_id: node.id,
+          domain,
+          severity: "low",
+          description: `Node "${node.id}" (${node.type}) is isolated with no edges`,
+        });
+      }
+    }
+
+    return gaps;
+  }
+
+  // --- IO matching helpers ---
+
+  /**
+   * For a structure node, find other structure nodes whose inputs match
+   * this node's outputs. Filters out self-references and the produced node itself.
+   */
+  private findIOMatches(
+    graph: WorldGraph,
+    domain: string,
+    sourceNode: StructureNode,
+    producedNodeId: string,
+  ): string[] {
+    const sourceFields = sourceNode.schema?.outputs ?? sourceNode.schema?.output;
+    if (!sourceFields || typeof sourceFields !== "object") return [];
+
+    const targets: string[] = [];
+    const structures = graph.queryNodes({ type: "structure", domain }) as StructureNode[];
+
+    for (const candidate of structures) {
+      // P1: 禁止自环 — 排除 source 自身和 produced 节点
+      if (candidate.id === sourceNode.id) continue;
+      if (candidate.id === producedNodeId) continue;
+
+      const candidateInputs = candidate.schema?.inputs ?? candidate.schema?.input;
+      if (!candidateInputs || typeof candidateInputs !== "object") continue;
+
+      for (const [fieldName, fieldType] of Object.entries(sourceFields)) {
+        if (
+          fieldName in candidateInputs &&
+          typeof fieldType === "string" &&
+          candidateInputs[fieldName] === fieldType
+        ) {
+          targets.push(candidate.id);
+          break;
+        }
+      }
+    }
+
+    return targets;
+  }
+
+  /**
+   * For an input node ID, find structure nodes whose outputs contain
+   * a field matching the input's name (used for input_no_producer gaps).
+   * Filters out self-references.
+   */
+  private findIOMatchesForField(
+    graph: WorldGraph,
+    domain: string,
+    inputId: string,
+  ): string[] {
+    const targets: string[] = [];
+    const structures = graph.queryNodes({ type: "structure", domain }) as StructureNode[];
+
+    const fieldName = inputId.includes("/") ? inputId.split("/").pop()! : inputId;
+
+    for (const candidate of structures) {
+      // P1: 禁止自环
+      if (candidate.id === inputId) continue;
+
+      const outputs = candidate.schema?.outputs ?? candidate.schema?.output;
+      if (!outputs || typeof outputs !== "object") continue;
+
+      if (fieldName in outputs) {
+        targets.push(candidate.id);
+      }
+    }
+
+    return targets;
+  }
+}
+
+function severityRank(s: GapSignal["severity"]): number {
+  return s === "high" ? 2 : s === "medium" ? 1 : 0;
+}

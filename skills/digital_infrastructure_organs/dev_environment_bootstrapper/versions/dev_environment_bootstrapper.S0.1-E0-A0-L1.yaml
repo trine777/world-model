@@ -1,0 +1,164 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 器官钉：dev_environment_bootstrapper
+# 原子：聚(orchestrate, K·t·m → C·t·f)  开发环境引导编排
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: dev_environment_bootstrapper
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: dev_environment_bootstrapper
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 聚
+    method: orchestrate
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 开发环境引导器：自动化搭建完整的开发环境
+
+    input:
+      type: object
+      properties:
+        design_document:
+          type: object
+          description: 技术设计文档
+        tech_stack:
+          type: object
+          description: 技术栈
+        project_metadata:
+          type: object
+          properties:
+            project_name: { type: string }
+            project_description: { type: string }
+            repository_url: { type: string }
+            team_members: { type: array }
+        approval_result:
+          type: object
+          description: 审批结果
+      required: [design_document, tech_stack, project_metadata]
+
+    output:
+      type: object
+      properties:
+        environment_setup:
+          type: object
+          description: 环境搭建结果
+          properties:
+            project_scaffold:
+              type: object
+              description: 项目脚手架
+            containerization:
+              type: object
+              description: 容器化配置
+            cicd_pipeline:
+              type: object
+              description: CI/CD 流水线
+            dev_tools:
+      type: object
+              description: 开发工具配置
+            version_control:
+              type: object
+              description: 版本控制配置
+            documentation:
+              type: object
+              description: 文档模板
+        setup_instructions:
+          type: string
+          description: 环境搭建说明（Markdown）
+        quick_start_guide:
+          type: string
+          description: 快速开始指南
+        generated_files:
+          type: array
+          description: 生成的文件列表
+          items:
+            type: object
+            properties:
+              file_path: { type: string }
+              file_type: { type: string }
+              description: { type: string }
+
+    effect: 有副作用（文件生成）
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 编排流程
+  # ─────────────────────────────────────────
+  orchestration:
+    type: sequential
+    steps:
+      - step: 1
+        action_nail: generate_project_scaffold
+        description: 生成项目脚手架
+        input:
+          tech_stack: ${input.tech_stack}
+          project_metadata: ${input.project_metadata}
+        output: project_scaffold
+
+      - step: 2
+        action_nail: setup_containerization
+        description: 配置容器化
+        input:
+          tech_stack: ${input.tech_stack}
+          project_scaffold: ${step1.project_scaffold}
+        output: containerization
+
+      - step: 3
+        action_nail: configure_cicd_pipeline
+        description: 配置 CI/CD 流水线
+        input:
+          tech_stack: ${input.tech_stack}
+          project_metadata: ${input.project_metadata}
+        output: cicd_pipeline
+
+      - step: 4
+        action_nail: setup_dev_tools
+        description: 配置开发工具
+        input:
+          tech_stack: ${input.tech_stack}
+          project_scaffold: ${step1.project_scaffold}
+        output: dev_tools
+
+      - step: 5
+        action_nail: initialize_version_control
+        description: 初始化版本控制
+        input:
+          project_metadata: ${input.project_metadata}
+          tech_stack: ${input.tech_stack}
+        output: version_control
+
+      - step: 6
+        action_nail: generate_documentation_templates
+        description: 生成文档模板
+        input:
+          design_document: ${input.design_document}
+          project_metadata: ${input.project_metadata}
+          tech_stack: ${input.tech_stack}
+        output: documentation
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

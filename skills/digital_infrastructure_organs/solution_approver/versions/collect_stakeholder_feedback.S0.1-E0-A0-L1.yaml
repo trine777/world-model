@@ -1,0 +1,306 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：collect_stakeholder_feedback
+# 原子：保(preserve, K·t·m → K·t·m)  收集干系人反馈（Human Interface #2）
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: collect_stakeholder_feedback
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: solution_approver
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 保
+    method: preserve
+    object: K·t·m → K·t·m
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 收集技术负责人、产品经理、架构师的反馈（Human Interface #2）
+
+    input:
+      type: object
+      properties:
+        design_document:
+          type: object
+          description: 技术设计文档
+        technical_review:
+          type: object
+          description: 技术审查结果
+        requirement_alignment:
+          type: object
+          description: 需求符合度评估
+        stakeholders:
+          type: array
+          description: 干系人列表
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              role: { type: string, enum: [tech_lead, product_manager, architect, security_officer, devops_lead] }
+              email: { type: string }
+              priority: { type: string, enum: [required, optional] }
+      required: [design_document, technical_review, requirement_alignment, stakeholders]
+
+    output:
+      type: object
+      properties:
+        stakeholder_feedback:
+          type: object
+          description: 干系人反馈
+          properties:
+            collection_status:
+           type: string
+              enum: [completed, partial, timeout]
+            collection_start: { type: string }
+            collection_end: { type: string }
+            timeout_occurred: { type: boolean }
+            feedback_list:
+              type: array
+              items:
+                type: object
+                properties:
+                  stakeholder_name: { type: string }
+                  stakeholder_role: { type: string }
+                  response_time: { type: string }
+                  decision:
+                    type: string
+                    enum: [approve, reject, conditional_approve, no_response]
+                  comments: { type: string }
+                  concerns:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        concern: { type: string }
+                        severity: { type: string, enum: [critical, high, medium, low] }
+                        suggested_resolution: { type: string }
+                  conditions:
+                    type: array
+                    description: 条件批准的前置条件
+                    items: { type: string }
+                  timestamp: { type: string }
+            summary:
+              type: object
+              properties:
+                total_stakeholders: { type: integer }
+                responded_count: { type: integer }
+                response_rate: { type: number }
+                approve_count: { type: integer }
+                reject_count: { type: integer }
+                conditional_approve_count: { type: integer }
+                no_response_count: { type: integer }
+                consensus_level: { type: string, enum: [unanimous, majority, split, no_consensus] }
+            escalation_triggered:
+              type: boolean
+              description: 是否触发升级
+            escalation_history:
+              type: array
+              items:
+                type: object
+                properties:
+                  level: { type: integer }
+                  role: { type: string }
+                  timeout: { type: string }
+                  result: { type: string }
+            fallback_applied:
+              type: boolean
+              description: 是否应用降级策略
+            fallback_reason: { type: string }
+
+    effect: 有副作用（人机交互、外部通知）
+    idempotent: false
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: human_interface
+
+    human_interface:
+      interface_id: HI-2
+      name: 方案审批
+      description: 收集干系人对技术方案的反馈和批准
+
+      # 超时配置
+      timeout:
+        total: 48h
+        per_stakeholder: 24h
+        escalation_levels:
+          - level: 1
+            role: tech_lead
+            timeout: 24h
+          - level: 2
+            role: architect
+            timeout: 48h
+          - level: 3
+            action: auto_approve_with_risk_flag
+
+      # 降级策略
+      fallback:
+        strategy: auto_approve_with_risk_flag
+        conditions:
+          - timeout_exceeded
+          - all_stakeholders_no_response
+        risk_flags:
+          - flag: approval_timeout
+            severity: medium
+            description: 审批超时，自动批准
+          - flag: no_stakeholder_response
+            severity: high
+            description: 所有干系人未响应
+
+      # 通知配置
+      notification:
+        channels:
+          - email
+          - slack
+          - webhook
+        templates:
+          initial_request: |
+            技术方案审批请求
+            
+            项目：{project_name}
+            方案：{solution_name}
+            
+            请在 {deadline} 前完成审批。
+            
+            审批链接：{approval_link}
+          reminder: |
+            提醒：技术方案审批
+            
+            您有一个待审批的技术方案，请尽快处理。
+            
+            剩余时间：{remaining_time}
+            审批链接：{approval_link}
+          escalation: |
+            升级：技术方案审批
+            
+            审批已升级至您，请尽快处理。
+            
+            原审批人：{original_approver}
+            剩余时间：{remaining_time}
+            审批链接：{approval_link}
+
+      # 审批表单
+      approval_form:
+        fields:
+          - field: decision
+            type: select
+            options: [approve, reject, conditional_approve]
+            required: true
+          - field: comments
+            type: textarea
+            required: false
+          - field: concerns
+            type: array
+            required: false
+          - field: conditions
+            type: array
+            required: false
+
+    # LLM 辅助处理
+    llm_processing:
+      prompt:
+        system: |
+          你是一个审批流程协调员。你的任务是处理干系人反馈。
+
+          处理逻辑：
+
+          **1. 反馈收集**
+          - 跟踪每个干系人的响应状态
+          - 记录响应时间和决策
+          - 提取关键意见和顾虑
+
+          **2. 超时处理**
+          - 监控审批时间
+          - 触发提醒通知
+          - 执行升级流程
+
+          **3. 共识评估**
+          - **Unanimous**：所有人批准
+          - **Majority**：>= 70% 批准
+          - **Split**：50-70% 批准
+          - **No Consensus**：< 50% 批准
+
+          **4. 降级策略**
+          当超时或无响应时：
+          - 应用自动批准
+          - 标记风险
+          - 记录降级原因
+
+          输出严格 JSON 格式。
+
+        user: |
+          设计文档：
+          {design_document}
+
+          技术审查：
+          {technical_review}
+
+          需求符合度：
+          {requirement_alignment}
+
+          干系人列表：
+          {stakeholders}
+
+          请协调反馈收集流程。
+
+      output_parser: json
+      temperature: 0.1
+      max_tokens: 4000
+
+  # ─────────────────────────────────────────
+  # 外部系统插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: approval_workflow
+      slot_type: workflow_engine
+      description: 审批流程引擎
+      required_capabilities:
+        - create_approval_request
+        - track_approval_status
+        - send_notifications
+        - handle_timeout
+      adapters:
+        - jira_approval
+        - servicenow_approval
+        - custom_workflow_engine
+
+    - slot_id: notification_system
+      slot_type: notification
+      description: 通知系统
+      required_capabilities:
+        - send_email
+        - send_slack_message
+        - send_webhook
+      adapters:
+        - slack
+        - teams
+        - email
+        - webhook
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

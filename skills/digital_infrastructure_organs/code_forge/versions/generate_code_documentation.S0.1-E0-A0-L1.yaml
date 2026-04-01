@@ -1,0 +1,92 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：generate_code_documentation
+# 原子：生(create, C·t·f → L·t·f)  生成代码文档
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: generate_code_documentation
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: code_forge
+
+  atom:
+    transform_type: 生
+    method: create
+    object: C·t·f → L·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 生成代码注释和文档
+
+    input:
+      type: object
+      properties:
+        source_code: { type: object }
+      required: [source_code]
+
+    output:
+      type: object
+      properties:
+        code_documentation:
+          type: object
+          properties:
+            inline_comments: { type: array }
+            jsdoc_comments: { type: array }
+            api_documentation: { type: string }
+            readme_updates: { type: string }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是文档专家。生成：
+        
+        1. 内联注释：
+           - 复杂逻辑说明
+           - 算法解释
+           - 注意事项
+        
+        2. JSDoc/Docstring：
+           ```typescript
+           /**
+            * Creates a new user account
+            * @param userData - User registration data
+            * @param userData.email - User email address
+            * @param userData.password - User password (will be hashed)
+            * @returns Created user object
+            * @throws {ConflictException} If user already exists
+            * @throws {ValidationException} If data is invalid
+            * @example
+            * const user = await createUser({
+            *   email: 'test@example.com',
+            *   password: 'rd123'
+            * });
+            */
+           async createUser(userData: CreateUserDto): Promise<User>
+           ```
+        
+        3. API 文档：
+           - 端点说明
+           - 请求/响应示例
+           - 错误码
+        
+        4. README 更新：
+           - 新功能说明
+           - 使用示例
+
+        输出严格 JSON 格式。
+      user: |
+        源代码：{source_code}
+        请生成代码文档。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 5000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

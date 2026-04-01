@@ -1,0 +1,248 @@
+// ============================================================
+// API-009: Zod 请求校验 schemas
+// ============================================================
+
+import { z } from "zod";
+
+// --- World Management (API-002) ---
+
+export const CreateWorldSchema = z.object({
+  domain: z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/, "Invalid domain format"),
+  meta: z.record(z.string(), z.unknown()).optional(),
+});
+
+// --- Event Ingestion (API-004) ---
+
+const EventSourceSchema = z.object({
+  kind: z.enum(["execution_os", "agent", "external", "human", "seed_loader", "plugin", "scheduler", "webhook"]),
+  id: z.string().min(1),
+  name: z.string().optional(),
+});
+
+export const SubmitEventSchema = z.object({
+  id: z.string().min(1),
+  domain: z.string().min(1),
+  type: z.string().min(1),
+  source: EventSourceSchema,
+  payload: z.unknown(),
+  timestamp: z.number().int().positive(),
+  trace_id: z.string().optional(),
+  idempotency_key: z.string().optional(),
+});
+
+export const BatchEventSchema = z.object({
+  events: z.array(SubmitEventSchema).min(1).max(100),
+});
+
+// --- Intent Injection (API-005) ---
+
+export const InjectIntentSchema = z.object({
+  overrides: z.object({
+    stability: z.number().min(0).max(1).optional(),
+    exploration: z.number().min(0).max(1).optional(),
+    completeness: z.number().min(0).max(1).optional(),
+    coherence: z.number().min(0).max(1).optional(),
+    expression: z.number().min(0).max(1).optional(),
+    expansion: z.number().min(0).max(1).optional(),
+    importance: z.number().min(0).max(1).optional(),
+  }).refine((o) => Object.values(o).some((v) => v !== undefined), {
+    message: "At least one dimension override required",
+  }),
+  mode: z.enum(["override", "nudge", "lock"]),
+  reason: z.string().min(1),
+  ttl: z.number().int().min(0).optional(),
+});
+
+// --- Reasoning (API-006) ---
+
+export const RunReasoningSchema = z.object({
+  modules: z.array(z.enum(["gap", "composition", "evolution", "emergence"])).optional(),
+});
+
+export const RouteNailsSchema = z.object({
+  task: z.string().min(1),
+  context: z.string().optional(),
+  max_nails: z.number().int().min(1).max(50).optional(),
+});
+
+export const ApplyGuidanceSchema = z.object({
+  max_priority: z.enum(["critical", "recommended", "optional"]).default("recommended"),
+  dry_run: z.boolean().default(false),
+  max_iterations: z.number().int().min(1).max(5).default(1),
+});
+
+// --- Validate (API-007) ---
+
+export const ValidateSchema = z.object({
+  records: z.array(z.object({
+    id: z.string().min(1),
+    event_id: z.string().min(1),
+    domain: z.string().min(1),
+    behavior_type: z.enum(["interpret", "plan", "generate", "act", "evaluate", "remember"]),
+    target_objects: z.array(z.string()),
+    payload: z.unknown(),
+    interpretation_path: z.enum(["rule", "llm"]),
+    timestamp: z.number(),
+    confidence: z.number().optional(),
+    degraded: z.boolean().optional(),
+  })).min(1),
+});
+
+// --- Graph Write (API-010) ---
+
+const NodeTypeEnum = z.enum(["structure", "flow", "artifact", "intent_snapshot"]);
+const EdgeRelationEnum = z.enum([
+  "depends_on", "produces", "references", "evolves_from",
+  "evaluated_by", "feedback_to", "cross_ref", "cross_depends",
+  "identity",
+]);
+
+const BaseNodeFields = {
+  id: z.string().min(1),
+  name: z.string().min(1).default(""),
+  short_label: z.string().min(1).max(50).default(""),
+  description: z.string().max(500).default(""),
+  status: z.enum(["draft", "active", "deprecated", "completed", "failed", "archived"]).default("active"),
+  source: z.enum(["human", "ai", "imported", "autonomous", "injected", "blended"]).default("human"),
+  version: z.string().min(1).default("1.0"),
+  meta: z.record(z.string(), z.unknown()).default({}),
+  children: z.array(z.object({
+    child_id: z.string().min(1),
+    relation: z.string().min(1),
+    order: z.number().int().optional(),
+    meta: z.record(z.string(), z.unknown()).optional(),
+  })).optional(),
+};
+
+export const AddStructureNodeSchema = z.object({
+  ...BaseNodeFields,
+  type: z.literal("structure"),
+  structure_type: z.string().min(1),
+  schema: z.record(z.string(), z.unknown()).default({}),
+});
+
+export const AddFlowNodeSchema = z.object({
+  ...BaseNodeFields,
+  type: z.literal("flow"),
+  inputs: z.array(z.string()).default([]),
+  outputs: z.array(z.string()).default([]),
+  steps: z.array(z.object({
+    step_id: z.string().min(1),
+    name: z.string().min(1),
+    inputs: z.array(z.string()).default([]),
+    outputs: z.array(z.string()).default([]),
+    executor: z.string().optional(),
+    condition: z.string().optional(),
+    next_if_pass: z.string().optional(),
+    next_if_fail: z.string().optional(),
+    next_if_uncertain: z.string().optional(),
+    loop: z.object({
+      actions: z.array(z.string().min(1)).min(1),
+      max_iterations: z.number().int().min(1).max(10),
+      exit_condition: z.string().optional(),
+    }).optional(),
+    execution_mode: z.enum(["sequential", "parallel"]).optional(),
+    config: z.record(z.string(), z.unknown()).optional(),
+  })).default([]),
+  status: z.enum(["draft", "active", "completed", "failed", "archived"]).default("draft"),
+});
+
+export const AddArtifactNodeSchema = z.object({
+  ...BaseNodeFields,
+  type: z.literal("artifact"),
+  artifact_type: z.string().min(1),
+  content_ref: z.string().min(1),
+  produced_by: z.string().optional(),
+  eval_metrics: z.record(z.string(), z.number()).default({}),
+});
+
+export const AddIntentSnapshotNodeSchema = z.object({
+  ...BaseNodeFields,
+  type: z.literal("intent_snapshot"),
+  source: z.enum(["autonomous", "injected", "blended"]),
+  confidence: z.number().min(0).max(1),
+  stability: z.number().min(0).max(1),
+  exploration: z.number().min(0).max(1),
+  completeness: z.number().min(0).max(1),
+  coherence: z.number().min(0).max(1),
+  expression: z.number().min(0).max(1),
+  expansion: z.number().min(0).max(1),
+  importance: z.number().min(0).max(1),
+  alpha: z.number().min(0).max(1).default(0.5),
+  computed_at: z.number().int().positive(),
+  snapshot_reason: z.string().optional(),
+});
+
+export const AddNodeSchema = z.discriminatedUnion("type", [
+  AddStructureNodeSchema,
+  AddFlowNodeSchema,
+  AddArtifactNodeSchema,
+  AddIntentSnapshotNodeSchema,
+]);
+
+export const AddEdgeSchema = z.object({
+  id: z.string().min(1),
+  from_node_id: z.string().min(1),
+  to_node_id: z.string().min(1),
+  relation: EdgeRelationEnum,
+  weight: z.number().optional(),
+  meta: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const BatchGraphSchema = z.object({
+  nodes: z.array(AddNodeSchema).max(500).default([]),
+  edges: z.array(AddEdgeSchema).max(1000).default([]),
+});
+
+// --- Smart World Registration (API-011) ---
+
+export const RegisterItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  short_label: z.string().min(1).max(50).optional(),
+  description: z.string().optional(),
+  status: z.enum(["draft", "active", "deprecated", "completed", "failed", "archived"]).optional(),
+  source: z.enum(["human", "ai", "imported", "autonomous", "injected", "blended"]).optional(),
+  version: z.string().optional(),
+  category: z.string().optional(),
+  tags: z.array(z.string()).optional(),
+  inputs: z.array(z.object({ name: z.string(), type: z.string() })).optional(),
+  outputs: z.array(z.object({ name: z.string(), type: z.string() })).optional(),
+  depends_on: z.array(z.string()).optional(),
+  produces: z.array(z.string()).optional(),
+  type_hint: z.enum(["structure", "flow", "artifact"]).optional(),
+  structure_type: z.string().optional(),
+  artifact_type: z.string().optional(),
+  content_ref: z.string().optional(),
+  schema: z.record(z.string(), z.unknown()).optional(),
+  children: z.array(z.object({
+    child_id: z.string().min(1),
+    relation: z.string().min(1),
+    order: z.number().int().optional(),
+    meta: z.record(z.string(), z.unknown()).optional(),
+  })).optional(),
+});
+
+export const RegisterWorldSchema = z.object({
+  domain: z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/),
+  meta: z.record(z.string(), z.unknown()).optional(),
+  items: z.array(RegisterItemSchema).min(1).max(500),
+});
+
+export type RegisterItem = z.infer<typeof RegisterItemSchema>;
+export type RegisterWorldInput = z.infer<typeof RegisterWorldSchema>;
+
+// --- Feedback (context/feedback API) ---
+
+export const SubmitFeedbackSchema = z.object({
+  domain: z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/),
+  content: z.string().min(1).max(2000),
+  rating: z.number().int().min(1).max(5).optional(),
+});
+
+// --- Query params ---
+
+export const PaginationSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(1000).default(100),
+  offset: z.coerce.number().int().min(0).default(0),
+});

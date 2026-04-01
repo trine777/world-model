@@ -1,0 +1,36 @@
+nail:
+  id: deployment_conductor
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: deployment_conductor
+  
+  atom:
+    transform_type: 聚
+    method: orchestrate
+    object: C·t·f → C·t·f
+  
+  signature:
+    description: 部署指挥官：自动化部署和发布管理
+    input: { type: object }
+    output: { type: object }
+  
+  orchestration:
+    type: sequential
+    steps:
+      - step: 1
+        action_nail: build_deployment_package
+      - step: 2
+        action_nail: deploy_to_staging
+      - step: 3
+        action_nail: run_smoke_tests
+      - step: 4
+        action_nail: deploy_to_production
+      - step: 5
+        action_nail: perform_health_check
+      - step: 6
+        action_nail: execute_rollback
+        condition: ${step5.health_check_failed}
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

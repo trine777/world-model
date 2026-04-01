@@ -1,0 +1,52 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：evolution_catalyst
+# 器官钉：演进催化剂
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: evolution_catalyst
+  name: 演进催化剂
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    演进催化剂：持续改进和技术演进。
+
+    核心能力：
+    1. 分析技术债务
+    2. 识别改进机会
+    3. 生成重构建议
+    4. 技术栈升级建议
+    5. 架构演进规划
+    6. 生成改进路线图
+
+  action_nails:
+    - id: analyze_technical_debt
+      name: 分析技术债务
+      atom: 判(evaluate, C·t·f → K·t·m)
+    - id: identify_improvement_opportunities
+      name: 识别改进机会
+      atom: 判(evaluate, K·t·m → K·t·m)
+    - id: generate_refactoring_suggestions
+      name: 生成重构建议
+      atom: 生(create, K·t·m → K·t·m)
+    - id: recommend_tech_stack_upgrades
+      name: 技术栈升级建议
+      atom: 判(evaluate, K·t·m → K·t·m)
+    - id: plan_architecture_evolution
+      name: 架构演进规划
+      atom: 生(create, K·t·m → K·t·m)
+    - id: generate_improvement_roadmap
+      name: 生成改进路线图
+      atom: 生(create, K·t·m → L·t·f)
+
+  external_slots:
+    - slot_id: code_analysis
+      adapters: [sonarqube, codeclimate, deepsource]
+    - slot_id: dependency_scanner
+      adapters: [dependabot, renovate, snyk]
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,76 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：review_code_quality
+# 原子：判(evaluate, C·t·f → K·t·m)  审查代码质量
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: review_code_quality
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: code_forge
+
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: C·t·f → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+    description: 审查代码质量、发现问题
+
+    input:
+      type: object
+      properties:
+        source_code: { type: object }
+        test_code: { type: object }
+      required: [source_code, test_code]
+
+    output:
+      type: object
+      properties:
+        quality_review:
+          type: object
+          properties:
+            overall_score: { type: number }
+            code_smells: { type: array }
+            security_issues: { type: array }
+            performance_issues: { type: array }
+            maintainability_score: { type: number }
+            test_coverage: { type: number }
+            needs_refactoring: { type: boolean }
+            needs_optimization: { type: boolean }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是代码审查专家。审查维度：
+        1. 代码异味（重复代码、长方法、大类）
+        2. 安全问题（SQL注入、XSS、硬编码密钥）
+        3. 性能问题（N+1查询、内存泄漏）
+        4. 可维护性（命名、注释、复杂度）
+        5. 测试覆盖率
+
+        评分标准：
+        - 90-100：优秀
+        - 70-89：良好
+        - 50-69：需改进
+        - <50：需重构
+
+        输出严格 JSON 格式。
+      user: |
+        源代码：{source_code}
+        测试代码：{test_code}
+        请审查代码质量。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 5000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

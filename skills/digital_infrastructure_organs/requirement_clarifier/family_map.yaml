@@ -1,0 +1,64 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 需求澄清器家族 · Family Map
+# 灵钉冶坊锻造成品 - Human Interface #1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: requirement_clarifier
+  name: 需求澄清器家族
+  english: Requirement Clarifier Family
+  parent_petal: requirement_engineering
+  parent_organ: xuluixian  # 序律腺
+
+  responsibilities:
+    - 识别歧义需求（置信度 < 0.7）
+    - 生成结构化澄清问题
+    - 验证人类输入（schema + 合理性 + 安全性）
+    - 冲突检测：新需求 vs 已有需求
+    - 降级策略：超时使用默认优先级
+
+  atomic_theory:
+    formula: "c1 → c2 → [等待人类] → c3 → { valid: c4 | invalid: [c2→等待→c3]×2 | timeout: c5 }"
+    structure: 循环化合物（含澄清回退 + 超时降级）
+    content_facet_transitions: K → K → L → K → K
+    complexity: 中等（内容面变化 2 次）
+    atom_count: 5
+    state_chain: 构 → 判 → 构 → 判 → 成
+
+  member_nails:
+    action_nails:
+      - detect_ambiguity
+      - generate_clarification
+      - validate_human_input
+      - detect_conflict
+      - fallback_default_priority
+    organ_nails:
+      - requirement_clarifier
+
+  versioning:
+    strategy: seal
+    format: "S{seed}-E{evolution}-A{adaptation}-L{lineage}"
+    primary_version: S0.1-E0-A0-L1
+
+  external_slots:
+    - slot_id: human_interface
+      slot_type: human_interaction
+      description: 人类接口 #1 - 需求澄清
+      interface:
+        input: { questions: array, context: object }
+        output: { answers: array, adjustments: object }
+      timeout: 24h
+      fallback: use_default_priority
+
+  upstream_downstream:
+    upstream:
+      - family_id: requirement_harvester
+        interface_field: ambiguous_requirements
+    downstream:
+      - family_id: architecture_designer
+        interface_field: clarified_requirements
+
+  lifecycle:
+    status: active
+    created: 2026-02-23
+    version: S0.1-E0-A0-L1

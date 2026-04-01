@@ -1,0 +1,35 @@
+nail:
+  id: evolution_catalyst
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: evolution_catalyst
+  
+  atom:
+    transform_type: 聚
+    method: orchestrate
+    object: K·t·m → K·t·m
+  
+  signature:
+    description: 演进催化剂：持续改进和技术演进
+    input: { type: object }
+    output: { type: object }
+  
+  orchestration:
+    type: sequential
+    steps:
+      - step: 1
+        action_nail: analyze_technical_debt
+      - step: 2
+        action_nail: identify_improvement_opportunities
+      - step: 3
+        action_nail: generate_refactoring_suggestions
+      - step: 4
+        action_nail: recommend_tech_stack_upgrades
+      - step: 5
+        action_nail: plan_architecture_evolution
+      - step: 6
+        action_nail: generate_improvement_roadmap
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

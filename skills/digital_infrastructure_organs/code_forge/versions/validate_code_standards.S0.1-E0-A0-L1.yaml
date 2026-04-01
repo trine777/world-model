@@ -1,0 +1,100 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：validate_code_standards
+# 原子：判(evaluate, C·t·f → K·t·m)  验证代码规范
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: validate_code_standards
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: code_forge
+
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: C·t·f → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+    description: 验证代码是否符合团队规范
+
+    input:
+      type: object
+      properties:
+        source_code: { type: object }
+        test_code: { type: object }
+      required: [source_code, test_code]
+
+    output:
+      type: object
+      properties:
+        validation_result:
+          type: object
+          properties:
+            compliant: { type: boolean }
+            violations: { type: array }
+            warnings: { type: array }
+            style_issues: { type: array }
+            test_coverage_met: { type: boolean }
+            documentation_complete: { type: boolean }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是代码规范验证专家。验证项：
+        
+        1. 命名规范：
+           - 类名：PascalCase
+           - 函数名：camelCase
+           - 常量：UPPER_SNAKE_CASE
+           - 私有成员：_prefix
+        
+        2. 代码风格：
+           - 缩进：2/4 空格
+           - 行长度：<= 100 字符
+           - 括号风格
+           - 空行规则
+        
+        3. 最佳实践：
+           - 单一职责原则
+           - DRY（Don't Repeat Yourself）
+           - KISS（Keep It Simple）
+           - 错误处理完整
+        
+        4. 测试要求：
+           - 覆盖率 >= 80%
+           - 所有公共方法有测试
+           - 边界测试完整
+        
+        5. 文档要求：
+           - 公共 API 有文档
+           - 复杂逻辑有注释
+           - README 更新
+
+        输出严格 JSON 格式。
+      user: |
+        源代码：{source_code}
+        测试代码：{test_code}
+        请验证代码规范。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+
+  external_slots:
+    - slot_id: linter
+      slot_type: static_analysis
+      adapters:
+        - eslint
+        - pylint
+        - rubocop
+        - golangci-lint
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

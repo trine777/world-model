@@ -1,0 +1,266 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：setup_containerization
+# 原子：生(create, K·t·m → C·t·f)  配置容器化
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# 参考 skill: docker (panaversity), generating-docker-compose-files (jeremylongshore)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: setup_containerization
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: dev_environment_bootstrapper
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 生成 Dockerfile、Docker Compose 配置
+
+    input:
+      type: object
+      properties:
+        tech_stack:
+          type: object
+          description: 技术栈
+        project_scaffold:
+          type: object
+          description: 项目脚手架
+      required: [tech_stack, project_scaffold]
+
+    output:
+      type: object
+      properties:
+        containerization:
+          type: object
+          description: 容器化配置
+          properties:
+            dockerfiles:
+              type: array
+              description: Dockerfile 列表
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  purpose: { type: string }
+                  base_image: { type: string }
+                  optimizations: { type: array }
+            docker_compose:
+              type: object
+              description: Docker Compose 配置
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      image: { type: string }
+                      ports: { type: array }
+                      volumes: { type: array }
+                      environment: { type: object }
+            dockerignore:
+              type: object
+              description: .dockerignore 文件
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+            container_scripts:
+              type: array
+              description: 容器相关脚本
+              items:
+                type: object
+                properties:
+                  file_path: { type: string }
+                  content: { type: string }
+                  purpose: { type: string }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个 Docker 容器化专家。你的任务是生成生产级的容器化配置。
+
+        容器化        **1. Dockerfile 最佳实践**
+
+        **多阶段构建（Multi-stage Build）**：
+        ```dockerfile
+        # 构建阶段
+        FROM node:18-alpine AS builder
+        WORKDIR /app
+        COPY package*.json ./
+        RUN npm ci --only=production
+        COPY . .
+        RUN npm run build
+
+        # 生产阶段
+        FROM node:18-alpine
+        WORKDIR /app
+        COPY --from=builder /app/dist ./dist
+        COPY --from=builder /app/node_modules ./node_modules
+        EXPOSE 3000
+        CMD ["node", "dist/index.js"]
+        ```
+
+        **镜像优化**：
+        - 使用 Alpine 基础镜像（体积小）
+        - 利用构建缓存（COPY package.json 在前）
+        - 最小化层数（合并 RUN 命令）
+        - 删除不必要的文件
+        - 使用 .dockerignore
+
+        **安全性**：
+        - 不使用 root 用户运行
+        - 扫描漏洞
+        - 使用官方镜像
+        - 固定版本号
+
+        **2. Docker Compose 配置**
+
+        **开发环境示例**：
+        ```yaml
+        version: '3.8'
+
+        services:
+          app:
+            build:
+              context: .
+              dockerfile: Dockerfile.dev
+            ports:
+              - "3000:3000"
+            volumes:
+              - .:/app
+              - /app/node_modules
+            environment:
+              - NODE_ENV=development
+            depends_on:
+              - db
+              - redis
+
+          db:
+            image: postgres:15-alpine
+            ports:
+              - "5432:5432"
+            environment:
+              POSTGRES_DB: myapp
+              POSTGRES_USER: user
+              POSTGRES_PASSWORD: password
+            volumes:
+              - postgres_data:/var/lib/postgresql/data
+
+          redis:
+            image: redis:7-alpine
+            ports:
+              - "6379:6379"
+
+        volumes:
+          postgres_data:
+        ```
+
+        **服务配置**：
+        - **应用服务**：主应用容器
+        - **数据库**：PostgreSQL/MySQL/MongoDB
+        - **缓存**：Redis/Memcached
+        - **消息队列**：RabbitMQ/Kafka
+        - **搜索引擎**：Elasticsearch
+        - **监控**：Prometheus/Grafana
+
+        **3. .dockerignore**
+        ```
+        node_modules
+        npm-debug.log
+        .git
+        .gitignore
+        .env
+        .env.local
+        dist
+    ld
+        coverage
+        .vscode
+        .idea
+        *.md
+        ```
+
+        **4. 容器脚本**
+        - `docker-build.sh`：构建镜像
+        - `docker-run.sh`：运行容器
+        - `docker-push.sh`：推送镜像
+        - `docker-clean.sh`：清理容器和镜像
+
+        **5. 健康检查**
+        ```dockerfile
+        HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+          CMD curl -f http://localhost:3000/health || exit 1
+        ```
+
+        根据技术栈生成对应的 Dockerfile：
+        - **Node.js**：node:18-alpine
+        - **Python**：python:3.11-slim
+        - **Java**：openjdk:17-slim
+        - **Go**：golang:1.21-alpine
+        - **Rust**：rust:1.75-slim
+
+        输出严格 JSON 格式。
+
+      user: |
+        技术栈：
+        {tech_stack}
+
+        项目脚手架：
+        {project_scaffold}
+
+        请生成容器化配置。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: docker
+      author: panaversity
+      stars: 143
+      usage: 生产级 Docker 容器化
+    - skill_id: generating-docker-compose-files
+      author: jeremylongshore
+      stars: 1350
+  usage: Docker Compose 配置生成
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

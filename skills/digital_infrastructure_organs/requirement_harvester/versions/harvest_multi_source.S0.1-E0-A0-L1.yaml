@@ -1,0 +1,160 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：harvest_multi_source
+# 原子：保(read, L·s·r)  从多源采集原始需求
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: harvest_multi_source
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_harvester
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 保
+    method: read
+    object: L·s·r
+    state_transition: 无 → 生
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 从多源采集原始需求（用户反馈、日志挖掘、竞品监控、数据分析）
+
+    input:
+      type: object
+      properties:
+        sources:
+          type: array
+          description: 需求来源列表
+          items:
+            type: string
+            enum: [user_feedback, logs, competitor, data_analysis, manual]
+        time_range:
+          type: object
+          properties:
+            start: { type: string }
+            end: { type: string }
+        filters:
+          type: object
+          description: 过滤条件（如产品线、用户群体等）
+      required: [sources]
+
+    output:
+      type: object
+      properties:
+        raw_requirements:
+          type: array
+          description: 原始需求列表
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              source: { type: string }
+              content: { type: string }
+              metadata: { type: object }
+              timestamp: { type: string }
+        stats:
+          type: object
+          properties:
+            total_collected: { type: integer }
+            by_source: { type: object }
+
+    effect: 有副作用（调用外部系统）
+    idempotent: false
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: plugin_orchestration
+
+    # 外部系统插槽调用
+    external_calls:
+      - slot: feedback_collector
+        condition: "'user_feedback' in sources"
+        adapter: auto_select  # 自动选择可用适配器
+        input:
+          query: "user feedback"
+          time_range: "{{ time_range }}"
+          filters: "{{ filters }}"
+        output_mapping:
+          feedbacks: raw_requirements
+
+      - slot: log_analyzer
+        condition: "'logs' in sources"
+        adapter: auto_select
+        input:
+          time_range: "{{ time_range }}"
+          filters: "{{ filters }}"
+        output_mapping:
+          insights: raw_requirements
+
+      - slot: competitor_monitor
+        condition: "'competitor' in sources"
+        adapter: auto_select
+        input:
+          competitors: "{{ filters.competitors }}"
+          features: "{{ filters.features }}"
+        output_mapping:
+          competitor_features: raw_requirements
+
+    # 内部处理逻辑
+    processing:
+      - step: merge_results
+        description: 合并所有来源的数据
+        logic: |
+          合并所有外部调用的结果，去重，添加统一的 ID 和时间戳
+
+      - step: normalize_format
+        description: 标准化数据格式
+        logic: |
+          将不同来源的数据转换为统一的需求格式
+
+    temperature: 0.0
+    max_tokens: 2000
+
+  # ─────────────────────────────────────────
+  # 外部适配器配置
+  # ─────────────────────────────────────────
+  adapters:
+    jira_adapter:
+      type: rest_api
+      endpoint: "{{ env.JIRA_API_URL }}"
+      auth: bearer_token
+      method: GET
+      path: "/rest/api/3/search"
+      query_params:
+        jql: "project = {{ project }} created >= {{ start_date }}"
+
+    confluence_adapter:
+      type: rest_api
+      endpoint: "{{ env.CONFLUENCE_API_URL }}"
+      auth: bearer_token
+
+    elk_adapter:
+      type: elasticsearch
+      endpoint: "{{ env.ELK_URL }}"
+      index: "logs-*"
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

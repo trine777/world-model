@@ -1,0 +1,23 @@
+nail:
+  id: archive_release_artifacts
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: release_chronicler
+  
+  signature:
+    description: archive_release_artifacts
+    input: { type: object }
+    output: { type: object }
+  
+  implementation:
+    type: llm_call
+    prompt:
+      system: "你是发布管理专家。"
+      user: "请执行 archive_release_artifacts。"
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

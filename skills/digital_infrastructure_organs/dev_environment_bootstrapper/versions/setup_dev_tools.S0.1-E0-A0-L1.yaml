@@ -1,0 +1,336 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：setup_dev_tools
+# 原子：生(create, K·t·m → C·t·f)  配置开发工具
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: setup_dev_tools
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: dev_environment_bootstrapper
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 配置代码质量工具（ESLint、Prettier、测试框架）
+
+    input:
+      type: object
+      properties:
+        tech_stack:
+          type: object
+          description: 技术栈
+        project_scaffold:
+          type: object
+          description: 项目脚手架
+      required: [tech_stack, project_scaffold]
+
+    output:
+      type: object
+      properties:
+        dev_tools:
+          type: object
+          description: 开发工具配置
+          properties:
+            linter:
+              type: object
+              description: 代码检查工具
+              properties:
+                tool: { type: string }
+                config_file: { type: string }
+                config_content: { type: string }
+                rules: { type: object }
+            formatter:
+              type: object
+              description: 代码格式化工具
+              properties:
+                tool: { type: string }
+                config_file: { type: string }
+                config_content: { type: string }
+            test_framework:
+              type: object
+              description: 测试框架
+              properties:
+                framework: { type: string }
+                config_file: { type: string }
+                config_content: { type: string }
+                test_structure: { type: object }
+            git_hooks:
+              type: object
+              description: Git Hooks 配置
+              properties:
+                tool: { type: string }
+                config_file: { type: string }
+                config_content: { type: string }
+                hooks: { type: array }
+            editor_config:
+              type: object
+              description: 编辑器配置
+              properties:
+                editorconfig: { type: string }
+                vscode_settings: { type: string }
+                vscode_extensions: { type: array }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个开发工具配置专家。你的任务是配置代码质量工具。
+
+        开发工具配置：
+
+        **1. ESLint 配置（.eslintrc.json）**
+
+        **TypeScript + React**：
+        ```json
+        {
+          "env": {
+            "browser": true,
+            "es2021": true,
+            "node": true
+          },
+          "extends": [
+            "eslint:recommended",
+            "plugin:@typescript-eslint/recommended",
+            "plugin:react/recommended",
+            "plugin:react-hooks/recommended",
+            "prettier"
+          ],
+          "parser": "@typescript-eslint/parser",
+          "parserOptions": {
+            "ecmaFeatures": {
+              "jsx": true
+            },
+            "ecmaVersion": "latest",
+            "sourceType": "module"
+          },
+          "plugins": [
+            "@typescript-eslint",
+            "react",
+            "react-hooks"
+          ],
+          "rules": {
+            "@typescript-eslint/no-unused-vars": "error",
+            "@typescript-eslint/no-explicit-any": "warn",
+            "react/react-in-jsx-scope": "off",
+            "react/prop-types": "off"
+          },
+          "settings": {
+            "react": {
+              "version": "detect"
+            }
+          }
+        }
+        ```
+
+        **Node.js**：
+        ```json
+        {
+          "env": {
+            "node": true,
+            "es2021": true
+          },
+          "extends": [
+            "eslint:recommended",
+            "plugin:@typescript-eslint/recommended",
+            "prettier"
+          ],
+          "parser": "@typescript-eslint/parser",
+          "parserOptions": {
+            "ecmaVersion": "latest",
+            "sourceType": "module"
+          },
+          "plugins": ["@typescript-eslint"],
+          "rules": {
+            "@typescript-eslint/no-unused-vars": "error",
+      "no-console": "warn"
+          }
+        }
+        ```
+
+        **2. Prettier 配置（.prettierrc）**：
+        ```json
+        {
+          "semi": true,
+          "trailingComma": "es5",
+          "singleQuote": true,
+          "printWidth": 100,
+          "tabWidth": 2,
+          "useTabs": false,
+          "arrowParens": "always",
+          "endOfLine": "lf"
+        }
+        ```
+
+        **3. 测试框架配置**
+
+        **Jest（jest.config.js）**：
+        ```javascript
+        module.exports = {
+          preset: 'ts-jest',
+          testEnvironment: 'node',
+          roots: ['<root', '<rootDir>/tests'],
+          testMatch: ['**/__tests__/**/*.ts', '**/?(*.)+(spec|test).ts'],
+          collectCoverageFrom: [
+            'src/**/*.ts',
+            '!src/**/*.d.ts',
+            '!src/**/*.interface.ts'
+          ],
+          coverageThreshold: {
+            global: {
+              branches: 80,
+              functions: 80,
+              lines: 80,
+              statements: 80
+            }
+          }
+        };
+        ```
+
+        **Vitest（vitest.config.ts）**：
+        ```typescript
+        import { defineConfig } from 'vitest/config';
+
+        export default defineConfig({
+          test: {
+            globals: true,
+            environment: 'node',
+            coverage: {
+              provider: 'v8',
+              reporter: ['text', 'json', 'html'],
+              exclude: ['node_modules/', 'dist/']
+            }
+          }
+        });
+        ```
+
+        **4. Git Hooks（Husky + lint-staged）**
+
+        **package.json**：
+        ```json
+        {
+          "lint-staged": {
+            "*.{ts,tsx,js,jsx}": [
+              "eslint --fix",
+              "prettier --write"
+            ],
+            "*.{json,md,yml,yaml}": [
+              "prettier --write"
+            ]
+          }
+        }
+        ```
+
+        **.husky/pre-commit**：
+        ```bash
+        #!/usr/bin/env sh
+        . "$(dirname -- "$0")/_/husky.sh"
+
+        npx lint-staged
+        ```
+
+        **.husky/commit-msg**：
+        ```bash
+        #!/usr/bin/env sh
+        . "$(dirname -- "$0")/_/husky.sh"
+
+        npx --no -- commitlint --edit $1
+        ```
+
+        **5. EditorConfig（.editorconfig）**：
+        ```ini
+        root = true
+
+        [*]
+        charset = utf-8
+        end_of_line = lf
+        indent_style = space
+        indent_size = 2
+        insert_final_newline = true
+        trim_trailing_whitespace = true
+
+        [*.md]
+        trim_trailing_whitespace = false
+        ```
+
+        **6. VSCode 配置（.vscode/settings.json）**：
+        ```json
+        {
+          "editor.formatOnSave": true,
+          "editor.defaultFormatter": "esbenp.prettier-vscode",
+          "editor.codeActionsOnSave": {
+            "source.fixAll.eslint": true
+          },
+          "typescript.tsdk": "node_modules/typescript/lib",
+          "files.eol": "\n"
+        }
+        ```
+
+        **推荐扩展（.vscode/extensions.json）**：
+        ```json
+        {
+          "recommendations": [
+            "dbaeumer.vscode-eslint",
+            "esbenp.prettier-vscode",
+            "editorconfig.editorconfig",
+            "ms-vscode.vscode-typescript-next"
+          ]
+        }
+        ```
+
+        根据技术栈选择合适的工具：
+        - **JavaScript/TypeScript**：ESLint + Prettier + Jest/Vitest
+        - **Python**：Pylint/Flake8 + Black + Pytest
+        - **Java**：Checkstyle + Spotless + JUnit
+        - **Go**：golangci-lint + gofmt + go test
+
+        输出严格 JSON 格式。
+
+      user: |
+        技术栈：
+        {tech_stack}
+
+        项目脚手架：
+        {project_scaffold}
+
+        请配置开发工具。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 5000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

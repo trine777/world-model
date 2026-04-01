@@ -1,0 +1,86 @@
+# ══════════════════════════════════════════════════════════════════
+# 行械钉：setup_api_gateway
+# 原子：生(create, K·t·m → C·t·f)  配置 API 网关
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: setup_api_gateway
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: integration_orchestrator
+
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 配置 API 网关（路由、认证、限流）
+    input:
+      type: object
+      properties:
+        design_document: { type: object }
+        service_communication: { type: object }
+    output:type: object
+      properties:
+        api_gateway:
+          type: object
+          properties:
+            routes: { type: array }
+            authentication: { type: object }
+            rate_limiting: { type: object }
+            cors_config: { type: object }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是 API 网关配置专家。配置：
+        
+        1. 路由规则：
+           - 路径匹配
+           - 服务转发
+           - 路径重写
+           - 负载均衡
+        
+        2. 认证授权：
+           - JWT 验证
+           - OAuth2
+           - API Key
+           - RBAC
+        
+        3. 限流策略：
+           - 令牌桶
+           - 漏桶
+           - 固定窗口
+           - 滑动窗口
+        
+        4. CORS 配置：
+           - 允许的源
+           - 允许的方法
+           - 允许的头部
+        
+        5. 插件配置：
+           - 日志
+           - 监控
+           - 缓存
+           - 压缩
+
+        输出严格 JSON 格式。
+      user: |
+        设计文档：{design_document}
+        服务通信：{service_communication}
+        请配置 API 网关。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 5000
+
+  external_slots:
+    - slot_id: api_gateway
+      adapters: [kong, nginx, traefik]
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

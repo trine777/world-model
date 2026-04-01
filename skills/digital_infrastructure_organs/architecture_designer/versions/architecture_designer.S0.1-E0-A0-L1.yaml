@@ -1,0 +1,161 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 器官钉：architecture_designer
+# 原子：聚(aggregate, K·t·m)  架构设计编排器
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# 参考 skill: architecture (NeverSight), database-schema-design (omer-metin), api-designer (nahisaho)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: architecture_designer
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: architecture_designer
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 聚
+    method: aggregate
+    object: K·t·m
+    state_transition: K → L
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 架构设计编排器，协调系统边界分析、技术选型、数据库设计、API设计、NFR方案、候选方案组装、设计文档生成全流程
+
+    input:
+      type: object
+      properties:
+        requirements:
+          type: array
+          description: 需求列表（来自 requirement_harvester）
+        constraints:
+          type: object
+          description: 约束条件
+          properties:
+            budget: { type: number }
+            timeline: { type: string }
+            team_skills: { type: array }
+            existing_systems: { type: array }
+        preferences:
+          type: object
+          description: 偏好设置
+          properties:
+            tech_stack_preference: { type: array }
+            architecture_style: { type: string, enum: [monolithic, microservices, serverless, hybrid] }
+      required: [requirements]
+
+    output:
+      type: object
+      properties:
+        design_document:
+          type: object
+          descriptio 完整技术方案文档
+          properties:
+            candidate_solutions:
+              type: array
+              description: 多个候选方案
+              items:
+                type: object
+                properties:
+                  solution_id: { type: string }
+                  name: { type: string }
+                  system_boundary: { type: object }
+                  tech_stack: { type: object }
+                  database_design: { type: object }
+                  api_design: { type: object }
+                  nfr_strategy: { type: object }
+                  pros: { type: array }
+                  cons: { type: array }
+                  cost_estimate: { type: number }
+                  risk_assessment: { type: object }
+            recommended_solution: { type: string, description: "推荐方案 ID" }
+            comparison_matrix: { type: object }
+        stats:
+          type: object
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: orchestration
+
+    workflow:
+      - step: analyze_boundary
+        action: analyze_system_boundary
+        input: requirements
+        description: 系统边界划分与模块拆分
+
+      - step: select_tech
+        action: select_tech_stack
+        input: [system_boundary, constraints, preferences]
+        description: 技术选型
+
+      - step: parallel_design
+        parallel:
+          - action: design_database_schema
+            input: [system_boundary, tech_stack]
+          - action: design_api_contract
+            input: [system_boundary, tech_stack]
+          - action: design_nfr_strategy
+            input: [requirements, tech_stack]
+        description: 并行设计数据库、API、NFR
+
+      - step: compose_solutions
+        action: compose_candidate_solutions
+        input: [database_design, api_design, nfr_strategy]
+        description: 组装多个候选方案
+
+      - step: generate_doc
+        action: generate_design_doc
+        input: candidate_solutions
+        description: 生成设计文档
+
+    dependencies:
+      - analyze_system_boundary
+      - select_tech_stack
+      - design_database_schema
+      - design_api_contract
+      - design_nfr_strategy
+      - compose_candidate_solutions
+      - generate_design_doc
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: architecture
+      author: NeverSight
+      stars: 24
+      usage: 系统架构和技术设计专家参考
+    - skill_id: database-schema-design
+      author: omer-metin
+      stars: 21
+      usage: 数据库设计、迁移、关系建模参考
+    - skill_id: api-designer
+      author: nahisaho
+           usage: REST/GraphQL/gRPC API 设计参考
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

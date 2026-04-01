@@ -1,0 +1,23 @@
+nail:
+  id: update_changelog
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: release_chronicler
+  
+  signature:
+    description: update_changelog
+    input: { type: object }
+    output: { type: object }
+  
+  implementation:
+    type: llm_call
+    prompt:
+      system: "你是发布管理专家。"
+      user: "请执行 update_changelog。"
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

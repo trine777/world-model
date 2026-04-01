@@ -1,0 +1,408 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：initialize_version_control
+# 原子：生(create, K·t·m → C·t·f)  初始化版本控制
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: initialize_version_control
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: dev_environment_bootstrapper
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 初始化 Git 仓库、配置 .gitignore、分支策略
+
+    input:
+      type: object
+      properties:
+        project_metadata:
+          type: object
+          description: 项目元数据
+        tech_stack:
+          type: object
+          description: 技术栈
+      required: [project_metadata, tech_stack]
+
+    output:
+      type: object
+      properties:
+        version_control:
+          type: object
+          description: 版本控制配置
+          properties:
+            gitignore:
+              type: object
+              description: .gitignore 文件
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+                patterns: { type: array }
+            gitattributes:
+              type: object
+              description: .gitattributes 文件
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+            branch_strategy:
+              type: object
+              description: 分支策略
+              properties:
+                strategy: { type: string, enum: [git_flow, github_flow, gitlab_flow, trunk_based] }
+                main_branch: { type: string }
+                develop_branch: { type: string }
+                feature_prefix: { type: string }
+                release_prefix: { type: string }
+                hotfix_prefix: { type: string }
+                branch_protection: { type: object }
+            commit_convention:
+              type: object
+              description: 提交规范
+              properties:
+                convention: { type: string, enum: [conventional_commits, angular, custom] }
+                config_file: { type: string }
+                config_content: { type: string }
+                types: { type: array }
+            pr_template:
+              type: object
+              description: PR 模板
+              properties:
+                file_path: { type: string }
+                content: { type: string }
+            issue_templates:
+              type: array
+              description: Issue 模板
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  file_path: { type: string }
+                  content: { type: string }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个版本控制专家。你的任务是配置 Git 仓库和分支策略。
+
+        版本控制配置：
+
+        **1. .gitignore 配置**
+
+        **Node.js 项目**：
+        ```
+        # Dependencies
+        node_modules/
+        npm-debug.log*
+        yarn-debug.log*
+        yarn-error.log*
+        pnpm-debug.log*
+        .pnpm-store/
+
+        # Build outputs
+        dist/
+        build/
+        .next/
+        out/
+        .nuxt/
+        .cache/
+
+        # Environment variables
+        .env
+        .env.local
+        .env.*.local
+
+        # IDE
+        .vscode/
+        .idea/
+        *.swp
+        *.swo
+        *~
+
+        # OS
+        .DS_Store
+        Thumbs.db
+
+        # Testing
+        coverage/
+        .nyc_output/
+
+        # Logs
+        logs/
+        *.log
+        ```
+
+        **Python 项目**：
+        ```
+        # Byte-compiled / optimized
+        __pycache__/
+        *.py[cod]
+        *$py.class
+
+        # Virtual environments
+        venv/
+        env/
+        ENV/
+        .venv/
+
+        # Distribution / packaging
+        dist/
+        build/
+        *.egg-info/
+
+        # Testing
+        .pytest_cache/
+        .coverage
+        htmlcov/
+
+        # IDE
+        .vscode/
+        .idea/
+        *.swp
+
+        # Environment
+        .env
+        .env.local
+        ```
+
+        **2. .gitattributes 配置**：
+        ```
+        # Auto detect text files and perform LF normalization
+        * text=auto
+
+        # Source code
+        *.js text eol=lf
+        *.ts text eol=lf
+        *.jsx text eol=lf
+        *.tsx text eol=lf
+        *.json text eol=lf
+        *.md text eol=lf
+        *.yml text eol=lf
+        *.yaml text eol=lf
+
+        # Scripts
+        *.sh text eol=lf
+        *.bash text eol=lf
+
+        # Binary files
+        *.png binary
+        *.jpg binary
+        *.jpeg binary
+        *.gif binary
+        *.ico binary
+        *.pdf binary
+        ```
+
+        **3. 分支策略**
+
+        **Git Flow**：
+        - `main`：生产分支
+        - `develop`：开发分支
+        - `feature/*`：功能分支
+        - `release/*`：发布分支
+        - `hotfix/*`：热修复分支
+
+        **GitHub Flow**：
+        - `main`：主分支
+        - `feature/*`：功能分支
+        - 通过 PR 合并到 main
+
+        **GitLab Flow**：
+        - `main`：主分支
+        - `pre-production`：预发布分支
+        - `production`：生产分支
+        - `feature/*`：功能分支
+
+        **Trunk-Based Development**：
+        - `main`：主分支
+        - 短生命周期的功能分支
+        - 频繁合并到 main
+
+   4. 提交规范（Conventional Commits）**
+
+        **commitlint.config.js**：
+        ```javascript
+        module.exports = {
+          extends: ['@commitlint/config-conventional'],
+          rules: {
+            'type-enum': [
+              2,
+              'always',
+              [
+                'feat',     // 新功能
+                'fix',      // 修复 bug
+                'docs',     // 文档更新
+                'style',    // 代码格式
+                'refactor', // 重构
+                'perf',     // 性能优化
+                'test',     // 测试
+                'chore',    // 构建/工具
+                'revert',   // 回滚
+                'ci',       // CI 配置
+              ],
+            ],
+            'subject-case': [0],
+          },
+        };
+        ```
+
+        **提交格式**：
+        ```
+        <type>(<scope>): <subject>
+
+        <body>
+
+        <footer>
+        ```
+
+        **示例**：
+        ```
+        feat(auth): add JWT authentication
+
+        - Implement JWT token generation
+        - Add token validation middleware
+        - Update user login endpoint
+
+        Closes #123
+        ```
+
+        **5. PR 模板（.github/pull_request_template.md）**：
+        ```markdown
+        ## Description
+        <!-- Describe your changes in detail -->
+
+        ## Type of Change
+        - [ ] Bug fix (non-breaking change which fixes an issue)
+        - [ ] New feature (non-breaking change which adds functionality)
+        - [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
+        - [ ] Documentation update
+
+        ## How Has This Been Tested?
+        <!-- Describe the tests you ran -->
+
+        ## Checklist
+        - [ ] My code follows the style guidelines of this project
+        - [ ] I have performed a self-review of my own code
+        - [ ] I have commented my code, particularly in hard-to-understand areas
+        - [ ] I have made corresponding changes to the documentation
+        - [ ] My changes generate no new warnings
+        - [ ] I have added tests that prove my fix is effective or that my feature works
+        - [ ] New and existing unit tests pass locally with my changes
+
+        ## Related Issues
+        <!-- Link to related issues -->
+        Closes #
+        ```
+
+        **6. Issue 模板**
+
+        **Bug Report（.github/ISSUE_TEMPLATE/bug_report.md）**：
+        ```markdown
+        ---
+        name: Bug Report
+        about: Create a report to help us improve
+        title: '[BUG] '
+        labels: bug
+        assignees: ''
+        ---
+
+        **Describe the bug**
+        A clear and concise description of what the bug is.
+
+        **To Reproduce**
+        Steps to reproduce the behavior:
+        1. Go to '...'
+        2. Click on '....'
+        3. See error
+
+        **Expected behavior**
+        A clear and concise description of what you expected to happen.
+
+        **Screenshots**
+        If applicable, add screenshots to help explain your problem.
+
+        **Environment:**
+        - OS: [e.g. macOS]
+        - Browser: [e.g. Chrome]
+        - Version: [e.g. 1.0.0]
+
+        **Additional context**
+        Add any other context about the problem here.
+        ```
+
+        **Feature Request（.github/ISSUE_TEMPLATE/feature_request.md）**：
+        ```markdown
+        ---
+        name: Feature Request
+        about: Suggest an idea for this project
+        title: '[FEATURE] '
+        labels: enhancement
+        assignees: ''
+        ---
+
+        **Is your feature request related to a problem?**
+        A clear and concise description of what the problem is.
+
+        **Describe the solution you'd like**
+        A clear and concise description of what you want to happen.
+
+        **Describe alternatives you've considered**
+        A clear and concise description of any alternative solutions or features you've considered.
+
+        **Additional context**
+        Add any other context or screenshots about the feature request here.
+        ```
+
+        根据项目类型和团队规模选择合适的分支策略。
+
+        输出严格 JSON 格式。
+
+      user: |
+        项目元数据：
+        {project_metadata}
+
+        技术栈：
+        {tech_stack}
+
+        请配置版本控制。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 5000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

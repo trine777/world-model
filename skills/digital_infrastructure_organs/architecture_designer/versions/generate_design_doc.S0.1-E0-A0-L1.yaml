@@ -1,0 +1,304 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：generate_design_doc
+# 原子：生(create, K·t·m → L·t·f)  生成技术设计文档（Markdown）
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# 参考 skill: documentation (cosmix), scientific-documentation (uw-ssec)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: generate_design_doc
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: architecture_designer
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → L·t·f
+    state_transition: 构 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 生成完整的技术设计文档（Markdown 格式）
+
+    input:
+      type: object
+      properties:
+        candidate_solutions:
+          type: array
+          description: 候选方案列表
+        recommended_solution:
+          type: string
+          description: 推荐方案 ID
+        recommendation_reasoning:
+          type: string
+          description: 推荐理由
+        comparison_matrix:
+          type: object
+          description: 方案对比矩阵
+        project_context:
+          type: object
+          description: 项目上下文
+          properties:
+            project_name: { type: string }
+            project_description: { type: string }
+            stakeholders: { type: array }
+            timeline: { type: string }
+      required: [candidate_solutions, recommended_solution]
+
+    output:
+      type: object
+      properties:
+        design_document:
+          type: object
+          description: 技术设计文档
+          properties:
+            metadata:
+              type: object
+              properties:
+                title: { type: string }
+                version: { type: string }
+                author: { type: string }
+                date: { type: string }
+                status: { type: string, enum: [draft, review, approved, deprecated] }
+            executive_summary:
+              type: string
+              description: 执行摘要（1-2 段）
+            table_of_contents:
+              type: array
+              description: 目录
+              items:
+                type: object
+                properties:
+                  section: { type: string }
+                  subsections: { type: array }
+            sections:
+              type: array
+              description: 文档章节
+              items:
+                type: object
+                properties:
+                  section_id: { type: string }
+                  title: { type: string }
+                  content: { type: string, description: "Markdown 格式内容" }
+                  diagrams: { type: array, description: "Mermaid 图表" }
+                  code_examples: { type: array }
+            appendices:
+              type: array
+              description: 附录
+              items:
+                type: object
+                properties:
+                  title: { type: string }
+                  content: { type: string }
+        markdown_content:
+          type: string
+          description: 完整的 Markdown 文档内容
+        document_structure:
+          type: object
+          description: 文档结构元数据
+          properties:
+            total_sections: { type: integer }
+            total_pages_estimate: { type: integer }
+            word_count: { type: integer }
+            diagram_count: { type: integer }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个技术文档专家。你的任务是生成完整的技术设计文档。
+
+        文档结构（遵循 Diataxis 方法论）：
+
+        **1. 文档元数据**
+        - 标题、版本、作者、日期、状态
+        - 变更历史
+        - 审批记录
+
+        **2. 执行摘要（Executive Summary）**
+        - 项目背景（1-2 句）
+        - 核心问题（1-2 句）
+        - 推荐方案（1-2 句）
+        - 预期收益（1-2 句）
+
+        **3. 项目概述（Project Overview）**
+        - 项目目标
+        - 业务价值
+        - 关键干系人
+        - 时间线和里程碑
+
+        **4. 系统边界（System Boundary）**
+        - 系统范围
+        - 核心功能
+        - 非功能性需求
+        - 外部依赖
+
+        **5. 技术选型（Technology Stack）**
+        - 前端技术栈
+        - 后端技术栈
+        - 数据库选型
+        - 基础设施
+        - 选型理由和权衡
+
+        **6. 架构设计（Architecture Design）**
+        - 系统架构图（Mermaid）
+        - 组件划分
+        - 数据流图
+        - 部署架构
+
+        **7. 数据库设计（Database Design）**
+        - ER 图（Mermaid）
+        - 表结构定义
+        - 索引策略
+        - 分库分表方案
+
+        **8. API 设计（API Design）**
+        - API 风格（REST/GraphQL/gRPC）
+        - 端点列表
+        - 认证授权
+        - 错误处理
+
+        **9. 非功能性需求（NFR Strategy）**
+        - 性能目标和优化策略
+        - 安全方案
+        - 扩展性设计
+        - 可用性保障
+        - 数据迁移计划
+
+        **10. 候选方案对比（Solution Comparison）**
+        - 方案对比矩阵
+        - 各方案优缺点
+        - 成本估算
+        - 风险评估
+
+        **11. 推荐方案（Recommended Solution）**
+        - 推荐方案详细说明
+        - 推荐理由
+        - 实施路线图
+        - 关键里程碑
+
+        **12. 风险与缓解（Risks and Mitigation）**
+        - 技术风险
+        - 业务风险
+        - 缓解措施
+        - 应急预案
+
+        **13. 实施计划（Implementation Plan）**
+        - 阶段划分
+        - 资源需求
+        - 时间估算
+        - 验收标准
+
+        **14. 附录（Appendices）**
+        - 术语表
+        - 参考资料
+        - DDL 脚本
+        - OpenAPI 规范
+
+        文档编写原则：
+        1. **清晰性**：使用简洁明了的语言
+        2. **完整性**：覆盖所有关键决策点
+        3. **可追溯性**：决策有理有据
+        4. **可维护性**：结构化、易更新
+        5. **可视化**：使用图表辅助理解
+
+        Markdown 格式要求：
+        - 使用标准 Markdown 语法
+        - 代码块使用 ```language 标记
+        - 图表使用 Mermaid 格式
+        - 表格使用 Markdown 表格语法
+        - 链接使用 [text](url) 格式
+
+        Mermaid 图表类型：
+        - 架构图：graph TD
+        - ER 图：erDiagram
+        - 时序图：sequenceDiagram
+        - 甘特图：gantt
+
+        输出严格 JSON 格式，包含：
+        1. design_document 对象（结构化数据）
+        2. markdown_content 字符串（完整 Markdown 文档）
+        3. document_structure 元数据
+
+      user: |
+        候选方案：
+        {candidate_solutions}
+
+        推荐方案：
+        {recommended_solution}
+
+        推荐理由：
+        {recommendation_reasoning}
+
+        方案对比矩阵：
+        {comparison_matrix}
+
+        项目上下文：
+        {project_context}
+
+        请生成完整的技术设计文档（Markdown 格式）。
+
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 8000
+
+  # ─────────────────────────────────────────
+  # 外部工具插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: documentation_tools
+      slot_type: documentation_tool
+      description: 文档生成工具插槽
+      adapters:
+        - confluence
+        - notion
+        - gitbook
+        - docusaurus
+        - mkdocs
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: documentation
+      author: cosmix
+      stars: 26
+      usage: 技术文档创建和维护
+    - skill_id: scientific-documentation
+      author: uw-ssec
+      stars: 14
+      usage: 科学文档设置和创建
+    - skill_id: diataxis-documentation
+      author: virtualian
+      usage: Diataxis 文档方法论
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

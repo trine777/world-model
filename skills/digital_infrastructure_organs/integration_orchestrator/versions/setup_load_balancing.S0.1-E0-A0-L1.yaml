@@ -1,0 +1,74 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：setup_load_balancing
+# 原子：生(create, K·t·m → C·t·f)  配置负载均衡
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: setup_load_balancing
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: integration_orchestrator
+
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 配置负载均衡策略
+    input:
+      type: object
+      properties:
+        service_communication: { type: object }
+    output:
+      type: object
+      properties:
+        load_balancing:
+          type: object
+          properties:
+            algorithm: { type: string }
+            health_check: { type: object }
+            sticky_session: { type: object }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是负载均衡配置专家。配置：
+        
+        1. 负载均衡算法：
+           - 轮询（Round Robin）
+           - 最少连接（Least Connections）
+           - IP Hash
+           - 加权轮询
+           - 一致性哈希
+        
+        2. 健康检查：
+           - 主动检查
+           - 被动检查
+           - 失败阈值
+           - 恢复策略
+        
+        3. 会话保持：
+           - Cookie
+           - IP Hash
+           - Session ID
+        
+        4. 故障转移：
+           - 自动切换
+           - 备份服务器
+           - 降级策略
+
+        输出严格 JSON 格式。
+      user: |
+        服务通信：{service_communication}
+        请配置负载均衡。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

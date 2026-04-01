@@ -1,0 +1,121 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：solution_approver
+# 器官钉：方案审批器（Human Interface #2）
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: solution_approver
+  name: 方案审批器
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    方案审批器：技术方案的多维度审核和批准流程。
+
+    核心能力：
+    1. 技术方案审查（完整性、可行性、风险）
+    2. 需求符合度验证
+    3. 干系人反馈收集（Human Interface #2）
+    4. 审批决策生成
+
+    人机协作点：
+    - 干系人审批（技术负责人、产品经理、架构师）
+    - 超时机制：48 小时
+    - 降级策略：自动批准 + 风险标记
+
+  # ─────────────────────────────────────────
+  # 家族成员（行械钉）
+  # ─────────────────────────────────────────
+  action_nails:
+    - id: review_technical_design
+      name: 审查技术设计
+      atom: 判(evaluate, L·t·f → K·t·m)
+      description: 审查技术设计文档的完整性、可行性、风险
+
+    - id: validate_requirement_alignment
+      name: 验证需求符合度
+      atom: 判(evaluate, K·t·m → K·t·m)
+      description: 验证技术方案是否满足需求和约束
+
+    - id: collect_stakeholder_feedback
+      name: 收集干系人反馈
+      atom: 保(preserve, K·t·m → K·t·m)
+      description: 收集技术负责人、产品经理、架构师的反馈（Human Interface #2）
+
+    - id: make_approval_decision
+      name: 生成审批决策
+      atom: 判(evaluate, K·t·m → K·t·m)
+      description: 综合评审结果，生成审批决策（批准/拒绝/条件批准）
+
+  # ─────────────────────────────────────────
+  # 外部系统插槽
+  # ─────────────────────────────────────────
+  external_slots:
+    - slot_id: review_platform
+      slot_type: collaboration_tool
+      description: 代码审查和协作平台插槽
+      adapters:
+        - github_pr_review
+        - gitlab_merge_request
+        - gerrit
+        - phabricator
+
+    - slot_id: approval_workflow
+      slot_type: workflow_engine
+      description: 审批流程引擎插槽
+      adapters:
+        - jira_approval
+        - servicenow_approval
+        - custom_workflow_engine
+
+    - slot_id: notification_system
+      slot_type: notification
+      description: 通知系统插槽
+      adapters:
+        - slack
+        - teams
+        - email
+        - webhook
+
+  # ─────────────────────────────────────────
+  # 人机协作配置
+  # ──────────────────────────────────
+  human_interface:
+    interface_id: HI-2
+    name: 方案审批
+    timeout: 48h
+    fallback_strategy: auto_approve_with_risk_flag
+    escalation:
+      - level: 1
+        role: tech_lead
+        timeout: 24h
+      - level: 2
+        role: architect
+        timeout: 48h
+      - level: 3
+        action: auto_approve_with_risk_flag
+
+  # ─────────────────────────────────────────
+  # 参考 skill
+  # ─────────────────────────────────────────
+  reference_skills:
+    - skill_id: code-review
+      author: Wizard1209
+      stars: 8
+      usage: 代码审查和反馈
+    - skill_id: review
+      author: temporalio
+      stars: 18447
+      usage: 代码审查常见问题检查
+    - skill_id: review-package
+      author: petekp
+      stars: 15
+      usage: 创建审查包供外部审查
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23

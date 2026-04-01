@@ -1,0 +1,33 @@
+nail:
+  id: release_chronicler
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: release_chronicler
+  
+  atom:
+    transform_type: 聚
+    method: orchestrate
+    object: K·t·m → L·t·f
+  
+  signature:
+    description: 发布记录官：发布文档和变更记录管理
+    input: { type: object }
+    output: { type: object }
+  
+  orchestration:
+    type: sequential
+    steps:
+      - step: 1
+        action_nail: generate_release_notes
+      - step: 2
+        action_nail: update_changelog
+      - step: 3
+        action_nail: create_version_tag
+      - step: 4
+        action_nail: notify_stakeholders
+      - step: 5
+        action_nail: archive_release_artifacts
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

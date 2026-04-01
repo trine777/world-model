@@ -1,0 +1,188 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：select_tech_stack
+# 原子：判(evaluate, K·g·m → K·t·m)  技术选型
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# 参考 skill: architecture (NeverSight)
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: select_tech_stack
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: architecture_designer
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: K·g·m → K·t·m
+    state_transition: 生 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 技术选型（性能/成本/团队能力多维评估）
+
+    input:
+      type: object
+      properties:
+        system_boundary:
+          type: object
+          description: 系统边界定义
+        constraints:
+          type: object
+          properties:
+            budget: { type: number }
+            timeline: { type: string }
+            team_skills: { type: array }
+        preferences:
+          type: object
+          properties:
+            tech_stack_preference: { type: array }
+      required: [system_boundary]
+
+    output:
+      type: object
+      properties:
+        tech_stack:
+          type: object
+          description: 技术栈选型
+          properties:
+            frontend:
+              type: object
+              properties:
+                framework: { type: string }
+                ui_library: { type: string }
+                state_management: { type: string }
+                build_tool: { type: string }
+                reasoning: { type: string }
+            backend:
+              type: object
+              properties:
+                language: { type: string }
+                framework: { type: string }
+                api_style: { type: string, enum: [REST, GraphQL, gRPC, WebSocket] }
+                reasoning: { type: string }
+            database:
+              type: object
+              properties:
+                primary_db: { type: string }
+                cache: { type: string }
+                search_engine: { type: string }
+                reasoning: { type: string }
+            infrastructure:
+              type: object
+              properties:
+                cloud_provider: { type: string }
+                container: { type: string }
+                orchestration: { type: string }
+                ci_cd: { type: string }
+                monitoring: { type: string }
+                reasoning: { type: string }
+            message_queue:
+              type: object
+              properties:
+                mq_system: { type: string }
+                reasoning: { type: string }
+        evaluation_matrix:
+          type: object
+          description: 评估矩阵
+          properties:
+            performance_score: { type: number, description: "性能得分 0-100" }
+            cost_score: { type: number, description: "成本得分 0-100" }
+            team_capability_score: { type: number, description: "团队能力匹配度 0-100" }
+            ecosystem_score: { type: number, description: "生态成熟度 0-100" }
+            learning_curve_score: { type: number, description: "学习曲线 0-100" }
+            overall_score: { type: number }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个技术选型专家。你的任务是为系统选择合适的技术栈。
+
+        选型维度：
+        1. **性能**：吞吐量、延迟、并发能力
+        2. **成本**：开发成本、运维成本、许可证成本
+        3. **团队能力**：团队熟悉度、学习曲线
+        4. **生态成熟度**：社区活跃度、文档完善度、第三方库丰富度
+        5. **可维护性**：代码可读性、调试难度、升级成本
+
+        技术栈分类：
+
+        **Frontend**:
+        - React: 生态最丰富，适合大型项目
+        - Vue: 学习曲线平缓，适合中小型项目
+        - Angular: 企业级，适合大型团队
+        - Svelte: 性能优秀，适合性能敏感场景
+
+        **Backend**:
+        - Node.js: 前后端统一语言，适合全栈团队
+        - Python: AI/数据处理强，适合数据密集型
+        - Java: 企业级，适合大型系统
+        - Go: 高性能，适合高并发场景
+        - Rust: 极致性能，适合系统级编程
+
+        **Database**:
+        - PostgreSQL: 功能强大，适合复杂查询
+        - MySQL: 成熟稳定，适合传统应用
+        - MongoDB: 灵活schema，适合快速迭代
+        - Redis: 高性能缓存
+        - Elasticsearch: 全文搜索
+
+        **Infrastructure**:
+        - AWS/Azure/GCP: 云服务商
+        - Docker: 容器化
+        - Kubernetes: 容器编排
+        - GitHub Actions/GitLab CI: CI/CD
+
+        对每个技术选择：
+        1. 说明选择理由
+        2. 评估各维度得分
+        3. 标注风险和注意事项
+
+        输出严格 JSON 格式。
+
+      user: |
+        系统边界：
+        {system_boundary}
+
+        约束条件：
+        {constraints}
+
+        偏好设置：
+        {preferences}
+
+        请进行技术选型。
+
+    output_parser: json
+    temperature: 0.3
+    max_tokens: 4000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

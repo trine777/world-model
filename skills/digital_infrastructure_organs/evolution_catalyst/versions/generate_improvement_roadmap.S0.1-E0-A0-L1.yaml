@@ -1,0 +1,23 @@
+nail:
+  id: generate_improvement_roadmap
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: evolution_catalyst
+  
+  signature:
+    description: generate_improvement_roadmap
+    input: { type: object }
+    output: { type: object }
+  
+  implementation:
+    type: llm_call
+    prompt:
+      system: "你是技术演进专家。"
+      user: "请执行 generate_improvement_roadmap。"
+    output_parser: json
+    temperature: 0.3
+    max_tokens: 6000
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,133 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：generate_clarification
+# 原子：生(create, K·s·m → L·s·m)  生成结构化澄清问题
+# 版本：S0.1-E0-A0-L1（创世版本）
+# 锻造来源：灵钉冶坊 · 五步推演法
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: generate_clarification
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: requirement_clarifier
+
+  # ─────────────────────────────────────────
+  # 认知原子签名
+  # ─────────────────────────────────────────
+  atom:
+    transform_type: 生
+    method: create
+    object: K·s·m → L·s·m
+    state_transition: 判 → 构
+
+  # ─────────────────────────────────────────
+  # 接口签名
+  # ─────────────────────────────────────────
+  signature:
+    description: 生成结构化澄清问题
+
+    input:
+      type: object
+      properties:
+        ambiguous_requirements:
+          type: array
+          description: 歧义需求列表
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+              ambiguity_reasons: { type: array }
+      required: [ambiguous_requirements]
+
+    output:
+      type: object
+      properties:
+        clarification_package:
+          type: object
+          description: 澄清问题包
+          properties:
+            requirements:
+              type: array
+              items:
+                type: object
+                properties:
+                  requirement_id: { type: string }
+                  requirement_title: { type: string }
+                  questions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        question_id: { type: string }
+                        question_text: { type: string }
+                        question_type: { type: string, enum: [open_ended, multiple_choice, yes_no, numeric] }
+                        options: { type: array, description: "选项（如果是选择题）" }
+                        context: { type: string }
+                        priority: { type: string, enum: [high, medium, low] }
+            metadata:
+              type: object
+              properties:
+                total_questions: { type: integer }
+                estimated_time: { type: string, description: "预估回答时间" }
+
+    effect: 纯函数，无副作用
+    idempotent: true
+
+  # ─────────────────────────────────────────
+  # 实现
+  # ─────────────────────────────────────────
+  implementation:
+    type: llm_call
+
+    prompt:
+      system: |
+        你是一个需求澄清专家。你的任务是为歧义需求生成结构化的澄清问题。
+
+        问题设计原则：
+        1. 具体明确：问题要具体，避免模糊
+        2. 可回答：问题要在人类能力范围内
+        3. 结构化：使用选择题、是非题等结构化形式
+        4. 优先级：标注问题的重要程度
+
+        问题类型：
+        - open_ended：开放式问题（需要详细描述）
+        - multiple_choice：多选题（提供选项）
+        - yes_no：是非题
+        - numeric：数值型问题（如：预期用户数、性能指标）
+
+        对每个歧义需求：
+        1. 针对每个歧义点生成1-3个澄清问题
+        2. 提供问题上下文（为什么要问这个问题）
+        3. 标注优先级（high/medium/low）
+        4. 如果是选择题，提供合理的选项
+
+        输出严格 JSON 格式。
+
+      user: |
+        歧义需求列表：
+        {ambiguous_requirements}
+
+        请为这些需求生成结构化的澄清问题。
+
+    output_parser: json
+    temperature: 0.3
+    max_tokens: 4000
+
+  # ─────────────────────────────────────────
+  # 生命周期
+  # ─────────────────────────────────────────
+  lifecycle:
+    status: active
+    created: 2026-02-23
+
+  runtime:
+    usage:
+      count: 0
+      success_rate: 0.0
+      last_used: null
+    shadow_score:
+      clarity: 0.0
+      robustness: 0.0
+      generalization: 0.0

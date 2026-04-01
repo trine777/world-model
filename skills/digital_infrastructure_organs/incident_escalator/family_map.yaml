@@ -1,0 +1,48 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 家族地图：incident_escalator
+# 器官钉：事件升级器
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+family:
+  id: incident_escalator
+  name: 事件升级器
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+
+  description: |
+    事件升级器：故障响应和升级管理。
+
+    核心能力：
+    1. 检测故障
+    2. 评估严重性
+    3. 创建事件工单
+    4. 升级通知
+    5. 生成事件报告
+
+  action_nails:
+    - id: detect_incident
+      name: 检测故障
+      atom: 判(evaluate, K·t·m → K·t·m)
+    - id: assess_severity
+      name: 评估严重性
+      atom: 判(evaluate, K·t·m → K·t·m)
+    - id: create_incident_ticket
+      name: 创建事件工单
+      atom: 生(create, K·t·m → C·t·f)
+    - id: escalate_notification
+      name: 升级通知
+      atom: 变(transform, K·t·m → K·t·m)
+    - id: generate_incident_report
+      name: 生成事件报告
+      atom: 生(create, K·t·m → L·t·f)
+
+  external_slots:
+    - slot_id: incident_management
+      adapters: [pagerduty, opsgenie, servicenow]
+    - slot_id: communication
+      adapters: [slack, teams, email]
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,93 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 器官钉：test_automation_engine
+# 原子：聚(orchestrate, C·t·f → K·t·m)  测试自动化编排
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: test_automation_engine
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: test_automation_engine
+
+  atom:
+    transform_type: 聚
+    method: orchestrate
+    object: C·t·f → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+    description: 测试自动化引擎：自动化测试执行和报告
+    input:
+      type: object
+      properties:
+        code_artifacts: { type: object }
+        integration_config: { type: object }
+        test_config: { type: object }
+    output:
+      type: object
+      properties:
+        test_results:
+          type: object
+          properties:
+            unit_tests: { type: object }
+            integration_tests: { type: object }
+            e2e_tests: { type: object }
+            performance_tests: { type: object }
+            security_tests: { type: object }
+            test_report: { type: object }
+            coverage_analysis: { type: object }
+
+  orchestration:
+    type: parallel
+    steps:
+      - step: 1
+        action_nail: run_unit_tests
+        input:
+          code_artifacts: ${input.code_artifacts}
+        output: unit_tests
+
+      - step: 2
+        action_nail: run_integration_tests
+        input:
+          code_artifacts: ${input.code_artifacts}
+          integration_config: ${input.integration_config}
+        output: integration_tests
+
+      - step: 3
+        action_nail: run_e2e_tests
+        input:
+          code_artifacts: ${input.code_artifacts}
+        output: e2e_tests
+
+      - step: 4
+        action_nail: run_performance_tests
+        inpu
+          code_artifacts: ${input.code_artifacts}
+        output: performance_tests
+
+      - step: 5
+        action_nail: run_security_tests
+        input:
+          code_artifacts: ${input.code_artifacts}
+        output: security_tests
+
+      - step: 6
+        action_nail: generate_test_report
+        input:
+          unit_tests: ${step1.unit_tests}
+          integration_tests: ${step2.integration_tests}
+          e2e_tests: ${step3.e2e_tests}
+          performance_tests: ${step4.performance_tests}
+          security_tests: ${step5.security_tests}
+        output: test_report
+
+      - step: 7
+        action_nail: analyze_test_coverage
+        input:
+          test_results: ${step6.test_report}
+        output: coverage_analysis
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,89 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 器官钉：integration_orchestrator
+# 原子：聚(orchestrate, K·t·m → C·t·f)  集成编排
+# 版本：S0.1-E0-A0-L1（创世版本）
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: integration_orchestrator
+  type: organ_nail
+  version: S0.1-E0-A0-L1
+  family: integration_orchestrator
+
+  atom:
+    transform_type: 聚
+    method: orchestrate
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 集成编排器：模块间集成和服务编排
+
+    input:
+      type: object
+      properties:
+        design_document: { type: object }
+        code_artifacts: { type: object }
+        tech_stack: { type: object }
+      required: [design_document, code_artifacts, tech_stack]
+
+    output:
+      type: object
+      properties:
+        integration_config:
+          type: object
+          properties:
+            service_communication: { type: object }
+            api_gateway: { type: object }
+            service_discovery: { type: object }
+            load_balancing: { type: object }
+            circuit_breaker: { type: object }
+            distributed_tracing: { type: object }
+
+    effect: 有副作用（配置生成）
+    idempotent: true
+
+  orchestration:
+    type: sequential
+    steps:
+      - step: 1
+        action_nail: configure_service_communication
+        input:
+          design_document: ${input.design_document}
+          tech_stack: ${input.tech_stack}
+        output: service_communication
+
+      - step: 2
+        action_nail: setup_api_gateway
+        input:
+          design_document: ${input.design_document}
+          service_communication: ${step1.service_communication}
+        output: api_gateway
+
+      - step: 3
+        action_nail: configure_service_discovery
+        input:
+          tech_stack: ${input.tech_stack}
+        output: service_discovery
+
+      - step: 4
+        action_nail: setup_load_balancing
+        input:
+          service_communication: ${step1.service_communication}
+        output: load_balancing
+
+      - step: 5
+        action_nail: implement_circuit_breaker
+        input:
+          service_communication: ${step1.service_communication}
+        output: circuit_breaker
+
+      - step: 6
+        action_nail: configure_distributed_tracing
+        input:
+          tech_stack: ${input.tech_stack}
+        output: distributed_tracing
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

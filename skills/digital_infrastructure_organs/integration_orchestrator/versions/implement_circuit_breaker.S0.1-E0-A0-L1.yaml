@@ -1,0 +1,77 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：implement_circuit_breaker
+# 原子：生(create, K·t·m → C·t·f)  实现断路器
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: implement_circuit_breaker
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: integration_orchestrator
+
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 实现断路器和降级策略
+    input:
+      type: object
+      properties:
+        service_communication: { type: object }
+    output:
+      type: object
+      properties:
+        circuit_breaker:
+          type: object
+          properties:
+            config: { type: object }
+            fallback_strategies: { type: array }
+            monitoring: { type: object }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是断路器实现专家。实现：
+        
+        1. 断路器状态：
+           - Closed（关闭）：正常请求
+           - Open（打开）：快速失败
+           - Half-Open（半开）：尝试恢复
+        
+        2. 触发条件：
+           - 失败率阈值
+           - 慢调用阈值
+           - 错误类型
+        
+        3. 降级策略：
+           - 返回默认值
+           - 返回缓存数据
+           - 调用备用服务
+           - 返回错误信息
+        
+        4. 恢复策略：
+           - 自动恢复
+           - 手动恢复
+           - 渐进式恢复
+        
+        5. 监控告警：
+           - 状态变化通知
+           - 失败率监控
+           - 响应时间监控
+
+        输出严格 JSON 格式。
+      user: |
+        服务通信：{service_communication}
+        请实现断路器。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 5000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

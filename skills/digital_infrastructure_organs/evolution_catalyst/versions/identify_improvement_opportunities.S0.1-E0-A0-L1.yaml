@@ -1,0 +1,23 @@
+nail:
+  id: identify_improvement_opportunities
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: evolution_catalyst
+  
+  signature:
+    description: identify_improvement_opportunities
+    input: { type: object }
+    output: { type: object }
+  
+  implementation:
+    type: llm_call
+    prompt:
+      system: "你是技术演进专家。"
+      user: "请执行 identify_improvement_opportunities。"
+    output_parser: json
+    temperature: 0.3
+    max_tokens: 6000
+  
+  lifecycle:
+    status: active
+    created: 2026-02-23

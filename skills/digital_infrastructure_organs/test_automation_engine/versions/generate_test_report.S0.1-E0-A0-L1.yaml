@@ -1,0 +1,81 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：generate_test_report
+# 原子：生(create, K·t·m → L·t·f)  生成测试报告
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: generate_test_report
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: test_automation_engine
+
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → L·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 生成测试报告和覆盖率报告
+    input:
+      type: object
+      properties:
+        unit_tests: { type: object }
+        integration_tests: { type: object }
+        e2e_tests: { type: object }
+        performance_tests: { type: object }
+        security_tests: { type: object }
+    output:
+      type: object
+      properties:
+        test_report:
+          type: object
+          properties:
+            summary: { type: object }
+            detailed_results: { type: object }
+            html_report: { type: string }
+            markdown_report: { type: string }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是测试报告生成专家。生成：
+        
+        1. 测试摘要：
+           - 总测试数
+           - 通过率
+           - 失败测试
+           - 执行时间
+        
+        2. 详细结果：
+           - 单元测试结果
+           - 集成测试结果
+           - E2E 测试结果
+           - 性能测试结果
+           - 安全测试结果
+        
+        3. 覆盖率报告：
+           - 代码覆盖率
+           - 分支覆盖率
+           - 函数覆盖率
+        
+        4. 趋势分析：
+           - 与上次对比
+           - 改进建议
+
+        输出 HTML 和 Markdown 格式。
+      us       单元测试：{unit_tests}
+        集成测试：{integration_tests}
+        E2E测试：{e2e_tests}
+        性能测试：{performance_tests}
+        安全测试：{security_tests}
+        请生成测试报告。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 6000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

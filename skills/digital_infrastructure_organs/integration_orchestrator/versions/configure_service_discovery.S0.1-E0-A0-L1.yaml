@@ -1,0 +1,73 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：configure_service_discovery
+# 原子：生(create, K·t·m → C·t·f)  配置服务发现
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: configure_service_discovery
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: integration_orchestrator
+
+  atom:
+    transform_type: 生
+    method: create
+    object: K·t·m → C·t·f
+    state_transition: 构 → 构
+
+  signature:
+    description: 配置服务发现和注册（Consul/Eureka/Nacos）
+    input:
+      type: object
+      properties:
+        tech_stack: { type: object }
+    output:
+      type: object
+      propeies:
+        service_discovery:
+          type: object
+          properties:
+            registry_config: { type: object }
+            health_check: { type: object }
+            service_metadata: { type: object }
+
+  implementation:
+    type: llm_call
+    prompt:
+      system: |
+        你是服务发现配置专家。配置：
+        
+        1. 服务注册：
+           - 服务名称
+           - 服务地址
+           - 服务端口
+           - 元数据
+        
+        2. 健康检查：
+           - HTTP 检查
+           - TCP 检查
+           - 检查间隔
+           - 超时设置
+        
+        3. 服务发现：
+           - 客户端发现
+           - 服务端发现
+           - DNS 发现
+        
+        4. 配置中心：
+           - 配置管理
+           - 动态更新
+           - 配置版本
+
+        输出严格 JSON 格式。
+      user: |
+        技术栈：{tech_stack}
+        请配置服务发现。
+    output_parser: json
+    temperature: 0.2
+    max_tokens: 4000
+
+  lifecycle:
+    status: active
+    created: 2026-02-23

@@ -1,0 +1,45 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# 行械钉：run_security_tests
+# 原子：判(evaluate, C·t·f → K·t·m)  执行安全测试
+# 版本：S0.1-E0-A0-L1
+# ═══════════════════════════════════════════════════════════════════════════
+
+nail:
+  id: run_security_tests
+  type: action_nail
+  version: S0.1-E0-A0-L1
+  family: test_automation_engine
+
+  atom:
+    transform_type: 判
+    method: evaluate
+    object: C·t·f → K·t·m
+    state_transition: 构 → 构
+
+  signature:
+escription: 执行安全扫描和漏洞检测
+    input:
+      type: object
+      properties:
+        code_artifacts: { type: object }
+    output:
+      type: object
+      properties:
+        security_tests:
+          type: object
+          properties:
+            vulnerabilities: { type: array }
+            severity_summary: { type: object }
+            recommendations: { type: array }
+
+  implementation:
+    type: command_execution
+    commands:
+      - name: run_snyk
+        command: snyk test --json > security-results.json
+      - narun_trivy
+        command: trivy fs --format json --output trivy-results.json .
+
+  lifecycle:
+    status: active
+    created: 2026-02-23
