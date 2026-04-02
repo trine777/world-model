@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "world-model": {
+      "command": "npx",
+      "args": ["tsx", "src/mcp_server.ts"],
+      "env": {
+        "WORLD_MODEL_URL": "http://localhost:3001",
+        "API_KEY": "wm-secret-2026"
+      }
+    }
+  }
+}

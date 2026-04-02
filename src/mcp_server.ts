@@ -1,0 +1,195 @@
+#!/usr/bin/env node
+// ============================================================
+// WindborneOS World Model MCP Server
+// 通过 MCP 协议暴露 World Model API
+// ============================================================
+
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+
+const BASE = process.env.WORLD_MODEL_URL ?? "http://localhost:3001";
+const API_KEY = process.env.API_KEY ?? "";
+
+async function api(method: string, path: string, body?: unknown): Promise<unknown> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (API_KEY) headers["Authorization"] = `Bearer ${API_KEY}`;
+
+  const res = await fetch(`${BASE}/api/v1${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return res.json();
+}
+
+const server = new McpServer({
+  name: "world-model",
+  version: "1.0.0",
+});
+
+// ── 世界管理 ──
+
+server.tool("list_worlds", "列出所有世界实例", {}, async () => {
+  const data = await api("GET", "/world");
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("create_world", "创建世界实例", {
+  domain: z.string(),
+  meta: z.record(z.string(), z.any()).optional(),
+}, async ({ domain, meta }) => {
+  const data = await api("POST", "/world", { domain, meta });
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── 图谱操作 ──
+
+server.tool("get_state", "获取世界状态快照", {
+  domain: z.string(),
+}, async ({ domain }) => {
+  const data = await api("GET", `/world/${domain}/state`);
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("get_graph", "查询世界图谱（节点+边）", {
+  domain: z.string(),
+  limit: z.number().optional(),
+  offset: z.number().optional(),
+}, async ({ domain, limit, offset }) => {
+  const params = new URLSearchParams();
+  if (limit) params.set("limit", String(limit));
+  if (offset) params.set("offset", String(offset));
+  const qs = params.toString();
+  const data = await api("GET", `/world/${domain}/graph${qs ? `?${qs}` : ""}`);
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("add_node", "向图谱添加节点", {
+  domain: z.string(),
+  id: z.string(),
+  type: z.enum(["structure", "flow", "artifact"]),
+  structure_type: z.string().optional(),
+  schema: z.record(z.string(), z.any()).optional(),
+  version: z.string().optional(),
+  meta: z.record(z.string(), z.any()).optional(),
+}, async ({ domain, ...nodeData }) => {
+  const data = await api("POST", `/world/${domain}/graph/node`, nodeData);
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("add_edge", "向图谱添加边", {
+  domain: z.string(),
+  id: z.string(),
+  from_node_id: z.string(),
+  to_node_id: z.string(),
+  relation: z.string(),
+}, async ({ domain, ...edgeData }) => {
+  const data = await api("POST", `/world/${domain}/graph/edge`, edgeData);
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("batch_graph", "批量添加节点和边", {
+  domain: z.string(),
+  nodes: z.array(z.record(z.string(), z.any())),
+  edges: z.array(z.record(z.string(), z.any())),
+}, async ({ domain, nodes, edges }) => {
+  const data = await api("POST", `/world/${domain}/graph/batch`, { nodes, edges });
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── 事件处理 ──
+
+server.tool("send_event", "发送事件（触发行为层处理）", {
+  id: z.string(),
+  domain: z.string(),
+  type: z.string(),
+  source_kind: z.string(),
+  source_id: z.string(),
+  payload: z.record(z.string(), z.any()).optional(),
+}, async ({ id, domain, type, source_kind, source_id, payload }) => {
+  const data = await api("POST", "/event", {
+    id, domain, type,
+    source: { kind: source_kind, id: source_id },
+    payload: payload ?? {},
+    timestamp: Date.now(),
+  });
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── 推理层 ──
+
+server.tool("run_reasoning", "触发推理引擎分析", {
+  domain: z.string(),
+}, async ({ domain }) => {
+  const data = await api("POST", `/world/${domain}/reasoning/run`);
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("get_guidance", "获取操作指导（健康评分+建议）", {
+  domain: z.string(),
+}, async ({ domain }) => {
+  const data = await api("GET", `/world/${domain}/guidance`);
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── 意图层 ──
+
+server.tool("get_intent", "获取当前意图张量", {
+  domain: z.string(),
+}, async ({ domain }) => {
+  const data = await api("GET", `/world/${domain}/intent`);
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("inject_intent", "注入意图覆盖", {
+  domain: z.string(),
+  overrides: z.record(z.string(), z.number()),
+  mode: z.enum(["override", "nudge", "lock"]),
+  reason: z.string(),
+  ttl: z.number().optional(),
+}, async ({ domain, overrides, mode, reason, ttl }) => {
+  const data = await api("POST", `/world/${domain}/intent/inject`, { overrides, mode, reason, ttl });
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── 规则管理 ──
+
+server.tool("list_rules", "列出事件→行为映射规则", {
+  domain: z.string(),
+}, async ({ domain }) => {
+  const data = await api("GET", `/world/${domain}/rules`);
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("register_rule", "注册事件→行为映射规则", {
+  domain: z.string(),
+  event_type: z.string(),
+  behaviors: z.array(z.string()),
+}, async ({ domain, event_type, behaviors }) => {
+  const data = await api("POST", `/world/${domain}/rules`, { event_type, behaviors });
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── 智能注册 ──
+
+server.tool("register_world", "智能注册（推理节点类型+自动生成边）", {
+  domain: z.string(),
+  items: z.array(z.record(z.string(), z.any())),
+  meta: z.record(z.string(), z.any()).optional(),
+}, async ({ domain, items, meta }) => {
+  const data = await api("POST", "/world/register", { domain, items, meta });
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── 启动 ──
+
+async function main() {
+  const transport = new StdioServerTransport();
+  await server.connect(transport);
+}
+
+main().catch((err) => {
+  console.error("MCP server error:", err);
+  process.exit(1);
+});
