@@ -69,15 +69,37 @@ export class WorldManager {
     const stats = new StatisticsCollector();
     const eventLog = new InMemoryEventLog();
     const deadLetterQueue = new InMemoryDeadLetterQueue();
+
+    // DLQ 持久化：拦截 enqueue 同步到 SQLite
     const ruleEngine = new BehaviorRuleEngine();
     const reasoningEngine = new ReasoningEngine({ graph, stats, llmService: this.llmService });
     const intentEngine = new IntentEngine({
       graph, stats, reasoningEngine,
     });
 
+    // 幂等性存储：有 SQLite 时持久化，否则纯内存
+    const idempotencyStore = new InMemoryIdempotencyStore();
+    if (this.sqlite) {
+      const sqlRef = this.sqlite;
+      const origSave = idempotencyStore.save.bind(idempotencyStore);
+      const origRemove = idempotencyStore.remove.bind(idempotencyStore);
+      const origHas = idempotencyStore.has.bind(idempotencyStore);
+      idempotencyStore.save = (record) => {
+        origSave(record);
+        sqlRef.saveIdempotencyRecord(record.event_id, record.event_hash, record.processed_at);
+      };
+      idempotencyStore.remove = (eventId, eventHash) => {
+        origRemove(eventId, eventHash);
+        sqlRef.removeIdempotencyRecord(eventId, eventHash);
+      };
+      idempotencyStore.has = (eventId, eventHash) => {
+        return origHas(eventId, eventHash) || sqlRef.hasIdempotencyRecord(eventId, eventHash);
+      };
+    }
+
     const gateway = new EventGateway({
       isKnownDomain: (d) => d === domain,
-      idempotencyStore: new InMemoryIdempotencyStore(),
+      idempotencyStore,
     });
 
     const llmReducer = this.llmService
@@ -87,6 +109,34 @@ export class WorldManager {
     const performanceMonitor = new PerformanceMonitor();
     const log = this.logger;
     const sqlite = this.sqlite;
+
+    // DLQ 持久化：拦截 enqueue 同步到 SQLite
+    if (sqlite) {
+      const origEnqueue = deadLetterQueue.enqueue.bind(deadLetterQueue);
+      deadLetterQueue.enqueue = (record) => {
+        origEnqueue(record);
+        try {
+          sqlite.saveDLQRecord({
+            id: record.id,
+            event_id: record.event.id,
+            domain: record.event.domain,
+            stage: record.failure_reason.stage,
+            error_code: record.failure_reason.error_code,
+            message: record.failure_reason.message,
+            details: record.failure_reason.details,
+            retry_count: record.retry_count,
+            max_retries: record.max_retries,
+            status: record.status,
+            created_at: record.created_at,
+          });
+        } catch (err) {
+          log?.warn("dlq_persist_error", {
+            dlq_id: record.id,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      };
+    }
 
     // Registry + Interpreter + Executor 接线
     const registry = new WorkflowRegistry();
@@ -132,21 +182,18 @@ export class WorldManager {
         applyBehaviorRecord: async (record) => {
           await dispatcher.dispatch(record);
 
-          // SQLite 持久化：只持久化 dispatch 触及的节点和事件
+          // SQLite 持久化：事务包裹，失败抛异常触发 EventLoop 回滚
           if (sqlite) {
-            try {
-              // generate → 新建 ArtifactNode；interpret/evaluate → 更新节点 meta
+            sqlite.transaction(() => {
               for (const nodeId of record.target_objects) {
                 const node = graph.getNode(nodeId);
                 if (node) sqlite.saveNode(node as AnyWorldNode);
               }
-              // generate 创建的 artifact 不在 target_objects 里，通过 graph 查最新 artifact
               if (record.behavior_type === "generate") {
                 const artifacts = graph.queryNodes({ type: "artifact" });
                 const latest = artifacts[artifacts.length - 1];
                 if (latest) sqlite.saveNode(latest as AnyWorldNode);
               }
-              // 持久化事件本身
               sqlite.saveEvent({
                 id: `evt_${record.id}_${Date.now()}`,
                 domain: record.domain,
@@ -155,12 +202,7 @@ export class WorldManager {
                 payload: record.payload,
                 timestamp: record.timestamp,
               });
-            } catch (err) {
-              log?.warn("sqlite_persist_error", {
-                record_id: record.id,
-                error: err instanceof Error ? err.message : String(err),
-              });
-            }
+            });
           }
         },
         onIntentRecompute: () => {
@@ -194,6 +236,21 @@ export class WorldManager {
             try { graph.addEdge(edge); } catch { /* skip invalid */ }
           }
           log?.info("sqlite_restore_ok", { domain, nodes: nodes.length, edges: edges.length });
+        }
+        // 恢复意图注入
+        const injections = sqlite.getInjectedIntentsByDomain(domain);
+        for (const inj of injections) {
+          if (inj.status === "active" && (inj.expires_at === 0 || inj.expires_at > Date.now())) {
+            try {
+              intentEngine.inject({
+                domain: inj.domain,
+                overrides: inj.overrides,
+                mode: inj.mode,
+                reason: `restored:${inj.reason}`,
+                ttl: inj.ttl,
+              });
+            } catch { /* skip expired/invalid */ }
+          }
         }
       } catch (err) {
         log?.warn("sqlite_restore_error", {

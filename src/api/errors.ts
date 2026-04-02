@@ -58,7 +58,7 @@ export function errorHandler(err: Error, c: Context): Response {
   }
   const body: ApiErrorBody = {
     code: "INTERNAL_ERROR",
-    message: err.message || "Internal server error",
+    message: "Internal server error",
     timestamp: Date.now(),
   };
   return c.json(body, 500);

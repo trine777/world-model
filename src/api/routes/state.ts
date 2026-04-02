@@ -82,6 +82,7 @@ export function stateRoutes(manager: WorldManager): Hono {
 
     try {
       const added = world.graph.addNode(nodeData);
+      if (world.sqlite) world.sqlite.saveNode(added);
       return c.json({ node: added }, 201);
     } catch (err: any) {
       return c.json({ error: "graph_error", message: err.message }, 409);
@@ -108,6 +109,7 @@ export function stateRoutes(manager: WorldManager): Hono {
 
     try {
       const added = world.graph.addEdge(edgeData);
+      if (world.sqlite) world.sqlite.saveEdge(added);
       return c.json({ edge: added }, 201);
     } catch (err: any) {
       return c.json({ error: "graph_error", message: err.message }, 409);
@@ -158,6 +160,11 @@ export function stateRoutes(manager: WorldManager): Hono {
       } catch (err: any) {
         errors.push({ index: i, kind: "edge", message: err.message });
       }
+    }
+
+    // Persist to SQLite in a transaction
+    if (world.sqlite && (addedNodes.length > 0 || addedEdges.length > 0)) {
+      world.sqlite.saveNodesAndEdges(addedNodes, addedEdges);
     }
 
     return c.json({

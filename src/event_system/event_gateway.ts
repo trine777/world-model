@@ -54,14 +54,23 @@ export class EventGateway {
       return { validation };
     }
 
+    const hash = hashEventPayload(event);
     const record: IdempotencyRecord = {
       event_id: event.id,
-      event_hash: hashEventPayload(event),
+      event_hash: hash,
       processed_at: Date.now(),
       behavior_record_ids: []
     };
     this.options.idempotencyStore.save(record);
     return { validation, idempotency: record };
+  }
+
+  /**
+   * 释放幂等性 key（事件处理失败时调用，允许重试）
+   */
+  releaseIdempotency(event: ExecutionEvent): void {
+    const hash = hashEventPayload(event);
+    this.options.idempotencyStore.remove(event.id, hash);
   }
 }
 
