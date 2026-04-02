@@ -162,11 +162,13 @@ async function seedSkills() {
   console.log(`📋 Seeded: ${body.added_nodes} nodes, ${body.added_edges} edges${body.errors?.length ? ` (${body.errors.length} errors)` : ""}`);
 }
 
-const server = serve({ fetch: app.fetch, port }, async (info) => {
+// 先恢复数据再开始监听，避免早期请求看到空状态
+await restoreWorlds();
+await seedSkills();
+
+const server = serve({ fetch: app.fetch, port }, (info) => {
   console.log(`🌍 WindborneOS World Model running on http://localhost:${info.port}`);
   console.log(`📊 Dashboard: http://localhost:${info.port}/dashboard`);
-  await restoreWorlds();
-  await seedSkills();
 });
 
 // ── Graceful shutdown ──

@@ -39,9 +39,17 @@ export function createApp(options: ServerOptions = {}): {
   // ── Request body size limit (1MB) ──
   const MAX_BODY_BYTES = 1024 * 1024;
   app.use("/api/*", async (c, next) => {
-    const contentLength = c.req.header("content-length");
-    if (contentLength && parseInt(contentLength, 10) > MAX_BODY_BYTES) {
-      return c.json({ code: "PAYLOAD_TOO_LARGE", message: `Body exceeds ${MAX_BODY_BYTES} bytes`, timestamp: Date.now() }, 413);
+    const method = c.req.method;
+    if (method === "POST" || method === "PUT" || method === "PATCH") {
+      const contentLength = c.req.header("content-length");
+      // 外部请求（有 host header）必须带 Content-Length
+      const isExternal = !!c.req.header("host");
+      if (isExternal && !contentLength) {
+        return c.json({ code: "LENGTH_REQUIRED", message: "Content-Length header is required", timestamp: Date.now() }, 411);
+      }
+      if (contentLength && parseInt(contentLength, 10) > MAX_BODY_BYTES) {
+        return c.json({ code: "PAYLOAD_TOO_LARGE", message: `Body exceeds ${MAX_BODY_BYTES} bytes`, timestamp: Date.now() }, 413);
+      }
     }
     await next();
   });
@@ -75,6 +83,10 @@ export function createApp(options: ServerOptions = {}): {
 
   // ── Global error handler (with logging) ──
   app.onError((err, c) => {
+    // JSON 解析失败 → 400
+    if (err instanceof SyntaxError && err.message.includes("JSON")) {
+      return c.json({ code: "INVALID_JSON", message: "Malformed JSON in request body", timestamp: Date.now() }, 400);
+    }
     log?.error("unhandled_error", {
       method: c.req.method,
       path: c.req.path,

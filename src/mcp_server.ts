@@ -11,16 +11,41 @@ import { z } from "zod";
 const BASE = process.env.WORLD_MODEL_URL ?? "http://localhost:3001";
 const API_KEY = process.env.API_KEY ?? "";
 
+const API_TIMEOUT_MS = 30000;
+
 async function api(method: string, path: string, body?: unknown): Promise<unknown> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (API_KEY) headers["Authorization"] = `Bearer ${API_KEY}`;
 
-  const res = await fetch(`${BASE}/api/v1${path}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  return res.json();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(`${BASE}/api/v1${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      const msg = (data as any)?.message ?? `HTTP ${res.status}`;
+      throw new Error(`API error ${res.status}: ${msg}`);
+    }
+    return data;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error(`API timeout after ${API_TIMEOUT_MS}ms`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function d(domain: string): string {
+  return encodeURIComponent(domain);
 }
 
 const server = new McpServer({
@@ -48,7 +73,7 @@ server.tool("create_world", "创建世界实例", {
 server.tool("get_state", "获取世界状态快照", {
   domain: z.string(),
 }, async ({ domain }) => {
-  const data = await api("GET", `/world/${domain}/state`);
+  const data = await api("GET", `/world/${d(domain)}/state`);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
@@ -61,7 +86,7 @@ server.tool("get_graph", "查询世界图谱（节点+边）", {
   if (limit) params.set("limit", String(limit));
   if (offset) params.set("offset", String(offset));
   const qs = params.toString();
-  const data = await api("GET", `/world/${domain}/graph${qs ? `?${qs}` : ""}`);
+  const data = await api("GET", `/world/${d(domain)}/graph${qs ? `?${qs}` : ""}`);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
@@ -74,7 +99,7 @@ server.tool("add_node", "向图谱添加节点", {
   version: z.string().optional(),
   meta: z.record(z.string(), z.any()).optional(),
 }, async ({ domain, ...nodeData }) => {
-  const data = await api("POST", `/world/${domain}/graph/node`, nodeData);
+  const data = await api("POST", `/world/${d(domain)}/graph/node`, nodeData);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
@@ -85,7 +110,7 @@ server.tool("add_edge", "向图谱添加边", {
   to_node_id: z.string(),
   relation: z.string(),
 }, async ({ domain, ...edgeData }) => {
-  const data = await api("POST", `/world/${domain}/graph/edge`, edgeData);
+  const data = await api("POST", `/world/${d(domain)}/graph/edge`, edgeData);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
@@ -94,7 +119,7 @@ server.tool("batch_graph", "批量添加节点和边", {
   nodes: z.array(z.record(z.string(), z.any())),
   edges: z.array(z.record(z.string(), z.any())),
 }, async ({ domain, nodes, edges }) => {
-  const data = await api("POST", `/world/${domain}/graph/batch`, { nodes, edges });
+  const data = await api("POST", `/world/${d(domain)}/graph/batch`, { nodes, edges });
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
@@ -122,14 +147,14 @@ server.tool("send_event", "发送事件（触发行为层处理）", {
 server.tool("run_reasoning", "触发推理引擎分析", {
   domain: z.string(),
 }, async ({ domain }) => {
-  const data = await api("POST", `/world/${domain}/reasoning/run`);
+  const data = await api("POST", `/world/${d(domain)}/reasoning/run`);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
 server.tool("get_guidance", "获取操作指导（健康评分+建议）", {
   domain: z.string(),
 }, async ({ domain }) => {
-  const data = await api("GET", `/world/${domain}/guidance`);
+  const data = await api("GET", `/world/${d(domain)}/guidance`);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
@@ -138,7 +163,7 @@ server.tool("get_guidance", "获取操作指导（健康评分+建议）", {
 server.tool("get_intent", "获取当前意图张量", {
   domain: z.string(),
 }, async ({ domain }) => {
-  const data = await api("GET", `/world/${domain}/intent`);
+  const data = await api("GET", `/world/${d(domain)}/intent`);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
@@ -149,7 +174,7 @@ server.tool("inject_intent", "注入意图覆盖", {
   reason: z.string(),
   ttl: z.number().optional(),
 }, async ({ domain, overrides, mode, reason, ttl }) => {
-  const data = await api("POST", `/world/${domain}/intent/inject`, { overrides, mode, reason, ttl });
+  const data = await api("POST", `/world/${d(domain)}/intent/inject`, { overrides, mode, reason, ttl });
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
@@ -158,7 +183,7 @@ server.tool("inject_intent", "注入意图覆盖", {
 server.tool("list_rules", "列出事件→行为映射规则", {
   domain: z.string(),
 }, async ({ domain }) => {
-  const data = await api("GET", `/world/${domain}/rules`);
+  const data = await api("GET", `/world/${d(domain)}/rules`);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
@@ -167,7 +192,7 @@ server.tool("register_rule", "注册事件→行为映射规则", {
   event_type: z.string(),
   behaviors: z.array(z.string()),
 }, async ({ domain, event_type, behaviors }) => {
-  const data = await api("POST", `/world/${domain}/rules`, { event_type, behaviors });
+  const data = await api("POST", `/world/${d(domain)}/rules`, { event_type, behaviors });
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 

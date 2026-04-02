@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { WorldManager } from "../world_manager.js";
 import { SubmitEventSchema, BatchEventSchema } from "../schemas.js";
 import { Errors } from "../errors.js";
+import { BackpressureGuard } from "../../runtime/backpressure.js";
 
 const RegisterRuleSchema = z.object({
   event_type: z.string().min(1),
@@ -17,22 +18,31 @@ const RegisterRuleSchema = z.object({
 
 export function eventRoutes(manager: WorldManager): Hono {
   const app = new Hono();
+  const backpressure = new BackpressureGuard({ maxQueueDepth: 100 });
 
   // POST /event — single event ingestion
   app.post("/", async (c) => {
-    const body = await c.req.json();
-    const parsed = SubmitEventSchema.safeParse(body);
-    if (!parsed.success) {
-      throw Errors.validation("Invalid event", parsed.error.flatten());
+    if (!backpressure.canAccept()) {
+      throw Errors.tooManyRequests("Event queue full", { depth: backpressure.depth(), limit: backpressure.limit() });
     }
-    const event = parsed.data;
-    const world = manager.get(event.domain);
-    if (!world) throw Errors.notFound("World", event.domain);
+    backpressure.acquire();
+    try {
+      const body = await c.req.json();
+      const parsed = SubmitEventSchema.safeParse(body);
+      if (!parsed.success) {
+        throw Errors.validation("Invalid event", parsed.error.flatten());
+      }
+      const event = parsed.data;
+      const world = manager.get(event.domain);
+      if (!world) throw Errors.notFound("World", event.domain);
 
-    const result = await world.eventLoop.process(event);
-    const status = result.status === "processed" ? 200 :
-                   result.status === "duplicate" ? 409 : 422;
-    return c.json(result, status as any);
+      const result = await world.eventLoop.process(event);
+      const status = result.status === "processed" ? 200 :
+                     result.status === "duplicate" ? 409 : 422;
+      return c.json(result, status as any);
+    } finally {
+      backpressure.release();
+    }
   });
 
   // POST /event/batch — batch event ingestion
