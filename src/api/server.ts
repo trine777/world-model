@@ -18,6 +18,8 @@ import { clanguageRoutes } from "./routes/clanguage.js";
 import { contextRoutes } from "./routes/context.js";
 import { feedbackRoutes } from "./routes/feedback.js";
 import { registerRoutes } from "./routes/register.js";
+import { manualRoutes } from "./routes/manual.js";
+import { buildQuickManual } from "./manual.js";
 import { EscalationStore } from "../human/escalation_store.js";
 import { DecisionExecutor } from "../human/decision_executor.js";
 import type { Logger } from "../shared/logger.js";
@@ -110,6 +112,9 @@ export function createApp(options: ServerOptions = {}): {
   // ── API docs endpoint ──
   app.get("/api", (c) => c.json(API_DOCS));
 
+  // ── Quick manual (免认证 · 仅静态参考) ──
+  app.get("/manual/quick", (c) => c.json(buildQuickManual()));
+
   // Mount routes
   const api = new Hono();
   api.route("/world", worldRoutes(manager));
@@ -125,6 +130,7 @@ export function createApp(options: ServerOptions = {}): {
   api.route("", contextRoutes(manager));
   api.route("/feedback", feedbackRoutes(manager));
   api.route("/world", registerRoutes(manager));
+  api.route("/manual", manualRoutes(manager));
 
   app.route("/api/v1", api);
   app.route("/dashboard", dashboardPage(manager));
@@ -222,7 +228,9 @@ const API_DOCS = {
       group: "系统",
       routes: [
         { method: "GET", path: "/health", desc: "健康检查（无需认证）" },
-        { method: "GET", path: "/api", desc: "本文档（无需认证）" },
+        { method: "GET", path: "/api", desc: "本文档（无需认证 · 端点列表）" },
+        { method: "GET", path: "/api/v1/manual", desc: "★ 完整操作手册（认证 · 含枚举/字段/工作流/示例/当前状态）" },
+        { method: "GET", path: "/manual/quick", desc: "★ 精简操作手册（无需认证 · 仅静态参考）" },
         { method: "GET", path: "/dashboard", desc: "可视化面板（HTML）" },
       ],
     },

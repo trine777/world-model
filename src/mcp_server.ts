@@ -244,6 +244,18 @@ server.tool("register_world", "智能注册（推理节点类型+自动生成边
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
+// ── 操作手册（agent 自助导航）──
+
+server.tool(
+  "get_manual",
+  "★ 获取完整操作手册：枚举/字段/工作流/示例/当前状态——agent 一来该问的全部",
+  {},
+  async () => {
+    const data = await api("GET", "/manual");
+    return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+  }
+);
+
 // ── 启动 ──
 
 async function main() {
