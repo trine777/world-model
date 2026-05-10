@@ -15,6 +15,8 @@ export interface ExecutionEvent {
   idempotency_key?: string;
 }
 
+import type { CExpression } from "../clanguage/types.js";
+
 export type BehaviorType =
   | "interpret"
   | "plan"
@@ -53,5 +55,14 @@ export interface BehaviorRecord {
    * 例：{ rule_match: 0.9, schema_validity: 0.8, llm_self_reported: 0.6 }
    */
   confidence_breakdown?: Record<string, number>;
+
+  // ── 能力 #3：C-Language 入主链 ──
+  /**
+   * 行为的澄界语言表达（generator.fromBehaviorRecord 自动填）。
+   * 例：interpret + 因果触发 → ['⥴', '⟐']
+   *     generate + 闭环结束 → ['⟡', '↺']
+   * 让低置信度归约保留 C-Expression（不被 degrade 吞掉含义）。
+   */
+  c_expression?: CExpression;
 }
 

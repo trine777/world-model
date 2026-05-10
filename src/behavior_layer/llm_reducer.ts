@@ -1,5 +1,16 @@
 import type { BehaviorRecord, BehaviorType, ExecutionEvent } from "./types.js";
 import { LLMService } from "../shared/llm_service.js";
+import { CLanguageGenerator } from "../clanguage/generator.js";
+
+const cGen = new CLanguageGenerator();
+
+function withCExpression(record: BehaviorRecord): BehaviorRecord {
+  try {
+    return { ...record, c_expression: cGen.fromBehaviorRecord(record) };
+  } catch {
+    return record;
+  }
+}
 
 interface LlmBehaviorItem {
   behavior_type: BehaviorType;
@@ -47,7 +58,7 @@ export class BehaviorLlmReducer {
         };
       }
 
-      const records = items.map((item, idx) => ({
+      const records = items.map((item, idx) => withCExpression({
         id: `${event.id}:llm:${idx + 1}`,
         event_id: event.id,
         domain: event.domain,
@@ -103,7 +114,7 @@ function isItem(v: unknown): v is LlmBehaviorItem {
 }
 
 function degradeToRemember(event: ExecutionEvent, reason: string = "unspecified"): BehaviorRecord {
-  return {
+  return withCExpression({
     id: `${event.id}:llm:degraded`,
     event_id: event.id,
     domain: event.domain,
@@ -118,6 +129,6 @@ function degradeToRemember(event: ExecutionEvent, reason: string = "unspecified"
     reasoning_trace: `LLM 归约降级到 remember · 原因: ${reason}`,
     evidence_refs: [`event:${event.id}`, `degrade_reason:${reason}`],
     confidence_breakdown: { degraded: 0 },
-  };
+  });
 }
 
