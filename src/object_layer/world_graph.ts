@@ -2,6 +2,7 @@ import type { EdgeRelation, WorldEdge } from "./edges.js";
 import type { AnyWorldNode, NodeType } from "./nodes.js";
 import { isAnyWorldNode } from "./validators.js";
 import { withNodeCoreDefaults } from "./nodes.js";
+import type { GraphOpLog } from "./graph_op_log.js";
 
 type Direction = "in" | "out" | "both";
 
@@ -12,11 +13,21 @@ export interface QueryNodesFilter {
   includeArchived?: boolean;
 }
 
+export interface WorldGraphOptions {
+  /** 可选 append-only 操作日志。注入后所有图写入会被记录（旁路，不影响主路径）。 */
+  graphOpLog?: GraphOpLog;
+}
+
 export class WorldGraph {
   private readonly nodes = new Map<string, AnyWorldNode>();
   private readonly edges = new Map<string, WorldEdge>();
   private readonly outAdj = new Map<string, Set<string>>();
   private readonly inAdj = new Map<string, Set<string>>();
+  private readonly graphOpLog?: GraphOpLog;
+
+  constructor(options: WorldGraphOptions = {}) {
+    this.graphOpLog = options.graphOpLog;
+  }
 
   addNode(node: AnyWorldNode): AnyWorldNode {
     // 自动填充缺失的核心字段以保持向后兼容
@@ -32,6 +43,12 @@ export class WorldGraph {
     this.nodes.set(nodeWithDefaults.id, structuredClone(nodeWithDefaults));
     this.outAdj.set(nodeWithDefaults.id, new Set());
     this.inAdj.set(nodeWithDefaults.id, new Set());
+    this.graphOpLog?.append({
+      domain: nodeWithDefaults.domain,
+      operation: "add_node",
+      target_id: nodeWithDefaults.id,
+      after: structuredClone(nodeWithDefaults),
+    });
     return this.getNodeOrThrow(nodeWithDefaults.id);
   }
 
@@ -61,15 +78,31 @@ export class WorldGraph {
     }
 
     this.nodes.set(id, updated);
+    this.graphOpLog?.append({
+      domain: updated.domain,
+      operation: "update_node",
+      target_id: id,
+      before: structuredClone(current),
+      after: structuredClone(updated),
+    });
     return this.getNodeOrThrow(id);
   }
 
   removeNode(id: string): AnyWorldNode {
     const current = this.getNodeOrThrow(id);
     const currentMeta = current.meta ?? {};
-    return this.updateNode(id, {
+    const archived = this.updateNode(id, {
       meta: { ...currentMeta, archived: true, archived_at: Date.now() }
     });
+    // updateNode 已记录一次 update_node；再补一条语义化的 remove_node（软删除 = archive）
+    this.graphOpLog?.append({
+      domain: archived.domain,
+      operation: "remove_node",
+      target_id: id,
+      before: structuredClone(current),
+      after: structuredClone(archived),
+    });
+    return archived;
   }
 
   getNode(id: string): AnyWorldNode | undefined {
@@ -110,6 +143,12 @@ export class WorldGraph {
     this.edges.set(edge.id, structuredClone(edge));
     this.outAdj.get(edge.from_node_id)?.add(edge.id);
     this.inAdj.get(edge.to_node_id)?.add(edge.id);
+    this.graphOpLog?.append({
+      domain: edge.domain,
+      operation: "add_edge",
+      target_id: edge.id,
+      after: structuredClone(edge),
+    });
     return this.getEdgeOrThrow(edge.id);
   }
 
@@ -118,6 +157,12 @@ export class WorldGraph {
     this.edges.delete(id);
     this.outAdj.get(edge.from_node_id)?.delete(id);
     this.inAdj.get(edge.to_node_id)?.delete(id);
+    this.graphOpLog?.append({
+      domain: edge.domain,
+      operation: "remove_edge",
+      target_id: id,
+      before: structuredClone(edge),
+    });
   }
 
   getNeighbors(nodeId: string, direction: Direction, relation?: EdgeRelation): AnyWorldNode[] {
