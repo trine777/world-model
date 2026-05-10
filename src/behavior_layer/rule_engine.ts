@@ -31,7 +31,11 @@ export class BehaviorRuleEngine {
           target_objects: extractTargetObjects(event.payload),
           payload: event.payload,
           interpretation_path: "rule",
-          timestamp: event.timestamp
+          timestamp: event.timestamp,
+          // 能力 #2 决策追溯
+          reasoning_trace: `payload.behavior_hint="${hint}" 命中规则 fallback（registry 无 event.type 映射）`,
+          evidence_refs: [`event:${event.id}`, `hint:${hint}`],
+          confidence_breakdown: { rule_fallback: 0.7 },
         }];
       }
       throw new Error(`No rule mapping for event type: ${event.type}`);
@@ -45,7 +49,11 @@ export class BehaviorRuleEngine {
       target_objects: extractTargetObjects(event.payload),
       payload: event.payload,
       interpretation_path: "rule" as const,
-      timestamp: event.timestamp
+      timestamp: event.timestamp,
+      // 能力 #2 决策追溯
+      reasoning_trace: `规则匹配：event.type="${event.type}" → behavior_type="${behaviorType}"`,
+      evidence_refs: [`event:${event.id}`, `rule:${event.type}->${behaviorType}`],
+      confidence_breakdown: { rule_match: 1.0 },
     }));
   }
 
