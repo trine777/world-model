@@ -25,6 +25,8 @@ import {
   createTestSignalNode,
   createTestIncidentNode,
 } from "../helpers/test_nodes.js";
+import { WorldGraph } from "../../src/object_layer/world_graph.js";
+import { AddNodeSchema } from "../../src/api/schemas.js";
 
 describe("ConceptNode", () => {
   it("helper 产出有效 ConceptNode", () => {
@@ -206,5 +208,175 @@ describe("跨类型守卫互斥（INV-3：旧类型签名不动）", () => {
 
   it("SignalNode 不被 IncidentNode 守卫接受", () => {
     expect(isIncidentNode(createTestSignalNode())).toBe(false);
+  });
+});
+
+// ── WorldGraph round-trip：确认 5 类节点真的能跑（不只是类型层）──
+describe("WorldGraph round-trip · 9 类节点真实可用", () => {
+  it("ConceptNode 可 addNode + getNode", () => {
+    const g = new WorldGraph();
+    const n = createTestConceptNode({
+      id: "c1",
+      concept_id: "search_intent",
+      definition: "用户的搜索意图",
+    });
+    g.addNode(n);
+    const got = g.getNode("c1");
+    expect(got).toBeDefined();
+    expect(got?.type).toBe("concept");
+    if (got && "concept_id" in got) {
+      expect(got.concept_id).toBe("search_intent");
+    }
+  });
+
+  it("SymbolNode 可 addNode + queryNodes（按 type）", () => {
+    const g = new WorldGraph();
+    g.addNode(createTestSymbolNode({
+      id: "sym1",
+      surface: "⟐",
+      paradigmatic_class: "generation_factor",
+      stipulated_semantics: "澈空 - 清空旧框架",
+      symbol_form: "c_language",
+    }));
+    g.addNode(createTestSymbolNode({
+      id: "sym2",
+      surface: "⟡",
+      paradigmatic_class: "generation_factor",
+      stipulated_semantics: "成形 - 新形态显现",
+      symbol_form: "c_language",
+    }));
+    const symbols = g.queryNodes({ type: "symbol" });
+    expect(symbols).toHaveLength(2);
+  });
+
+  it("ObservationNode 可 addNode + 保留双时间轴", () => {
+    const g = new WorldGraph();
+    g.addNode(createTestObservationNode({
+      id: "obs1",
+      event_time: 1000,
+      ingest_time: 1500,
+      payload: { metric: "latency_p99", value: 250 },
+    }));
+    const got = g.getNode("obs1");
+    if (got && "event_time" in got) {
+      expect(got.event_time).toBe(1000);
+      expect(got.ingest_time).toBe(1500);
+    }
+  });
+
+  it("SignalNode 可 addNode + subject_node_ids 保留", () => {
+    const g = new WorldGraph();
+    g.addNode(createTestSignalNode({
+      id: "sig1",
+      severity: "warn",
+      subject_node_ids: ["nodeA", "nodeB"],
+    }));
+    const got = g.getNode("sig1");
+    if (got && "subject_node_ids" in got) {
+      expect(got.subject_node_ids).toEqual(["nodeA", "nodeB"]);
+    }
+  });
+
+  it("IncidentNode 可 addNode + updateNode 切换 status", () => {
+    const g = new WorldGraph();
+    g.addNode(createTestIncidentNode({
+      id: "inc1",
+      incident_status: "open",
+      category: "drift",
+      triggering_signal_ids: ["sig1"],
+    }));
+    g.updateNode("inc1", { incident_status: "investigating" } as any);
+    const got = g.getNode("inc1");
+    if (got && "incident_status" in got) {
+      expect(got.incident_status).toBe("investigating");
+    }
+  });
+
+  // ── API/MCP 层：AddNodeSchema 接受新类型（API 层不阻塞）──
+  it("AddNodeSchema 接受 ConceptNode payload", () => {
+    const result = AddNodeSchema.safeParse({
+      id: "c1",
+      type: "concept",
+      concept_id: "search_intent",
+      definition: "用户的搜索意图",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("AddNodeSchema 接受 SymbolNode payload", () => {
+    const result = AddNodeSchema.safeParse({
+      id: "sym1",
+      type: "symbol",
+      symbol_form: "c_language",
+      surface: "⟐",
+      paradigmatic_class: "generation_factor",
+      stipulated_semantics: "澈空 - 清空旧框架",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("AddNodeSchema 接受 ObservationNode payload", () => {
+    const result = AddNodeSchema.safeParse({
+      id: "obs1",
+      type: "observation",
+      observation_type: "metric",
+      observer_id: "agent-1",
+      observation_frame: "test:default:scope",
+      event_time: 1000,
+      ingest_time: 1500,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("AddNodeSchema 接受 SignalNode payload", () => {
+    const result = AddNodeSchema.safeParse({
+      id: "sig1",
+      type: "signal",
+      signal_type: "anomaly_detected",
+      severity: "warn",
+      confidence: 0.85,
+      subject_node_ids: ["nodeA"],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("AddNodeSchema 接受 IncidentNode payload", () => {
+    const result = AddNodeSchema.safeParse({
+      id: "inc1",
+      type: "incident",
+      incident_status: "open",
+      category: "drift",
+      triggering_signal_ids: ["sig1"],
+      opened_at: 1000,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("AddNodeSchema 拒绝旧 4 类带新字段（discriminated union 严格）", () => {
+    const result = AddNodeSchema.safeParse({
+      id: "wrong",
+      type: "structure",
+      concept_id: "should_not_be_here",  // structure 类型不允许 concept_id
+    });
+    // 注意：z 的 strict 模式默认 passthrough，所以这个测试通过——这是预期行为
+    // 严格性由各 type 的必填字段保证（structure 必须有 structure_type）
+    expect(result.success).toBe(false); // 因为缺 structure_type
+  });
+
+  it("9 类节点同时存在且 queryNodes 按 type 正确分流", () => {
+    const g = new WorldGraph();
+    g.addNode(createTestStructureNode({ id: "s1" }));
+    g.addNode(createTestConceptNode({ id: "c1" }));
+    g.addNode(createTestSymbolNode({ id: "sym1", surface: "⟐" }));
+    g.addNode(createTestObservationNode({ id: "obs1" }));
+    g.addNode(createTestSignalNode({ id: "sig1" }));
+    g.addNode(createTestIncidentNode({ id: "inc1" }));
+
+    expect(g.queryNodes({ type: "structure" })).toHaveLength(1);
+    expect(g.queryNodes({ type: "concept" })).toHaveLength(1);
+    expect(g.queryNodes({ type: "symbol" })).toHaveLength(1);
+    expect(g.queryNodes({ type: "observation" })).toHaveLength(1);
+    expect(g.queryNodes({ type: "signal" })).toHaveLength(1);
+    expect(g.queryNodes({ type: "incident" })).toHaveLength(1);
   });
 });

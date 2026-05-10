@@ -90,7 +90,10 @@ export const ValidateSchema = z.object({
 
 // --- Graph Write (API-010) ---
 
-const NodeTypeEnum = z.enum(["structure", "flow", "artifact", "intent_snapshot"]);
+const NodeTypeEnum = z.enum([
+  "structure", "flow", "artifact", "intent_snapshot",
+  "concept", "symbol", "observation", "signal", "incident",
+]);
 const EdgeRelationEnum = z.enum([
   "depends_on", "produces", "references", "evolves_from",
   "evaluated_by", "feedback_to", "cross_ref", "cross_depends",
@@ -173,11 +176,77 @@ export const AddIntentSnapshotNodeSchema = z.object({
   snapshot_reason: z.string().optional(),
 });
 
+// ── Sprint A1 新增 5 类节点 zod schema（Layer 1 + 3 + 4A）──
+
+export const AddConceptNodeSchema = z.object({
+  ...BaseNodeFields,
+  type: z.literal("concept"),
+  concept_id: z.string().min(1),
+  definition: z.string().min(1),
+  related_concepts: z.array(z.string()).optional(),
+});
+
+export const AddSymbolNodeSchema = z.object({
+  ...BaseNodeFields,
+  type: z.literal("symbol"),
+  symbol_form: z.enum(["c_language", "unicode", "ascii_token"]),
+  surface: z.string().min(1),
+  paradigmatic_class: z.string().min(1),
+  stipulated_semantics: z.string().min(1),
+  human_readable_name: z.string().optional(),
+});
+
+export const AddObservationNodeSchema = z.object({
+  ...BaseNodeFields,
+  type: z.literal("observation"),
+  observation_type: z.enum(["log", "metric", "span", "state_change", "execution"]),
+  observer_id: z.string().min(1),
+  observation_frame: z.string().min(1),
+  event_time: z.number().int(),
+  ingest_time: z.number().int(),
+  payload: z.record(z.string(), z.unknown()).default({}),
+  trace_id: z.string().optional(),
+  span_id: z.string().optional(),
+});
+
+export const AddSignalNodeSchema = z.object({
+  ...BaseNodeFields,
+  type: z.literal("signal"),
+  signal_type: z.enum([
+    "threshold_crossed", "pattern_matched", "anomaly_detected",
+    "drift_detected", "silent_failure", "human_flagged",
+  ]),
+  severity: z.enum(["info", "warn", "critical"]),
+  confidence: z.number().min(0).max(1),
+  subject_node_ids: z.array(z.string()).default([]),
+  source_event_ids: z.array(z.string()).optional(),
+  payload: z.record(z.string(), z.unknown()).default({}),
+});
+
+export const AddIncidentNodeSchema = z.object({
+  ...BaseNodeFields,
+  type: z.literal("incident"),
+  incident_status: z.enum([
+    "open", "investigating", "mitigated", "closed", "false_alarm", "auto_archived",
+  ]),
+  category: z.enum([
+    "anomaly", "drift", "regression", "saturation", "contradiction", "silent_failure",
+  ]),
+  triggering_signal_ids: z.array(z.string()).default([]),
+  opened_at: z.number().int(),
+  closed_at: z.number().int().optional(),
+});
+
 export const AddNodeSchema = z.discriminatedUnion("type", [
   AddStructureNodeSchema,
   AddFlowNodeSchema,
   AddArtifactNodeSchema,
   AddIntentSnapshotNodeSchema,
+  AddConceptNodeSchema,
+  AddSymbolNodeSchema,
+  AddObservationNodeSchema,
+  AddSignalNodeSchema,
+  AddIncidentNodeSchema,
 ]);
 
 export const AddEdgeSchema = z.object({

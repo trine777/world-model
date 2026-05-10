@@ -90,14 +90,51 @@ server.tool("get_graph", "查询世界图谱（节点+边）", {
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
-server.tool("add_node", "向图谱添加节点", {
+server.tool("add_node", "向图谱添加节点（支持 9 类：structure/flow/artifact/intent_snapshot/concept/symbol/observation/signal/incident）", {
   domain: z.string(),
   id: z.string(),
-  type: z.enum(["structure", "flow", "artifact"]),
+  type: z.enum([
+    "structure", "flow", "artifact", "intent_snapshot",
+    "concept", "symbol", "observation", "signal", "incident",
+  ]),
+  // 旧字段（保留 optional，由各类型按需用）
   structure_type: z.string().optional(),
   schema: z.record(z.string(), z.any()).optional(),
   version: z.string().optional(),
   meta: z.record(z.string(), z.any()).optional(),
+  // 通用 NodeCore 透传字段
+  name: z.string().optional(),
+  short_label: z.string().optional(),
+  description: z.string().optional(),
+  status: z.string().optional(),
+  source: z.string().optional(),
+  // Sprint A1 新类型字段（透传到 API）
+  concept_id: z.string().optional(),
+  definition: z.string().optional(),
+  related_concepts: z.array(z.string()).optional(),
+  symbol_form: z.string().optional(),
+  surface: z.string().optional(),
+  paradigmatic_class: z.string().optional(),
+  stipulated_semantics: z.string().optional(),
+  human_readable_name: z.string().optional(),
+  observation_type: z.string().optional(),
+  observer_id: z.string().optional(),
+  observation_frame: z.string().optional(),
+  event_time: z.number().optional(),
+  ingest_time: z.number().optional(),
+  payload: z.record(z.string(), z.any()).optional(),
+  trace_id: z.string().optional(),
+  span_id: z.string().optional(),
+  signal_type: z.string().optional(),
+  severity: z.string().optional(),
+  confidence: z.number().optional(),
+  subject_node_ids: z.array(z.string()).optional(),
+  source_event_ids: z.array(z.string()).optional(),
+  incident_status: z.string().optional(),
+  category: z.string().optional(),
+  triggering_signal_ids: z.array(z.string()).optional(),
+  opened_at: z.number().optional(),
+  closed_at: z.number().optional(),
 }, async ({ domain, ...nodeData }) => {
   const data = await api("POST", `/world/${d(domain)}/graph/node`, nodeData);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
