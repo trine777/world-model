@@ -101,7 +101,7 @@ const STATIC_PARTS = {
       "ExecutionEvent → Behavior(rule|llm) → BehaviorRecord → ObjectGraph 写入 → Law 校验 → Reasoning 推理 → IntentTensor 重算 → 周期/重大变更 → IntentSnapshot 写回",
     capabilities_landed: [
       { id: "A1", title: "NodeType 扩 9 类", status: "shipped", user_value: "agent 可创建 concept/symbol/observation/signal/incident 节点" },
-      { id: "#1", title: "GraphOpLog append-only", status: "shipped (内核 ✓ · API/MCP 待暴露)", user_value: "解锁时间维度查询（节点变更历史 + 时间窗口聚合）" },
+      { id: "#1", title: "GraphOpLog append-only", status: "shipped", user_value: "解锁时间维度：节点变更历史 + 时间窗口聚合 + caller/trace 过滤" },
       { id: "#2", title: "决策追溯字段", status: "shipped", user_value: "BehaviorRecord 自带 reasoning_trace + evidence_refs + confidence_breakdown" },
       { id: "#3", title: "C-Language 入主链", status: "shipped", user_value: "BehaviorRecord 自带 c_expression · IntentTensor 自带 c_summary" },
     ],
@@ -330,6 +330,25 @@ const STATIC_PARTS = {
         { method: "POST", path: "/api/v1/human/decision", auth: true, desc: "提交人类决策" },
       ],
     },
+    {
+      group: "时间维度（GraphOpLog）",
+      routes: [
+        {
+          method: "GET",
+          path: "/api/v1/world/:domain/events",
+          auth: true,
+          desc: "★ 查询图操作历史（支持 since/until/operation/target_id/caller_id/limit 过滤）",
+          response_shape: "{ domain, total, entries: GraphOpEntry[] }",
+        },
+        {
+          method: "GET",
+          path: "/api/v1/world/:domain/node/:id/history",
+          auth: true,
+          desc: "★ 单一节点全部变更链（含 before/after 双快照）",
+          response_shape: "{ domain, node_id, operations_count, entries: GraphOpEntry[] }",
+        },
+      ],
+    },
   ],
 
   mcp_tools: [
@@ -361,6 +380,17 @@ const STATIC_PARTS = {
     { name: "list_rules", desc: "列出归约规则", required_params: ["domain"] },
     { name: "register_rule", desc: "注册 event_type → behaviors", required_params: ["domain", "event_type", "behaviors"] },
     { name: "register_world", desc: "智能注册（自动推断 NodeType）", required_params: ["domain", "items"] },
+    {
+      name: "query_graph_ops",
+      desc: "★ 查询图操作历史（时间维度 · '昨天发生了什么'）",
+      required_params: ["domain"],
+      optional_params: ["operation", "target_id", "caller_id", "since", "until", "limit"],
+    },
+    {
+      name: "get_node_history",
+      desc: "★ 单一节点的全部变更链（before/after 双快照）",
+      required_params: ["domain", "node_id"],
+    },
     { name: "get_manual", desc: "★ 获取本操作手册（agent 自助）", required_params: [] },
   ],
 
@@ -395,6 +425,14 @@ const STATIC_PARTS = {
       steps: [
         { step: "1", call: "GET /api/v1/world/seo/intent", produces: "{ c_summary: { symbols: [...] } }" },
         { step: "2", call: "POST /api/v1/world/seo/clanguage/interpret  body={expression: <c_summary>}", produces: "{ structural_reading, emergent_meaning, applied_interpretation, world_model_mapping }" },
+      ],
+    },
+    {
+      id: "query-yesterday",
+      name: "agent 问'昨天发生了什么'",
+      steps: [
+        { step: "1", call: "query_graph_ops(domain, since=YESTERDAY_TS)", produces: "GraphOpEntry[]（按时间窗口过滤）" },
+        { step: "2", call: "get_node_history(domain, node_id=...)", produces: "single node full chain（含 before/after 快照）" },
       ],
     },
   ],

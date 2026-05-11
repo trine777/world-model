@@ -19,6 +19,7 @@ import { contextRoutes } from "./routes/context.js";
 import { feedbackRoutes } from "./routes/feedback.js";
 import { registerRoutes } from "./routes/register.js";
 import { manualRoutes } from "./routes/manual.js";
+import { graphOpLogRoutes } from "./routes/graph_op_log.js";
 import { buildQuickManual } from "./manual.js";
 import { EscalationStore } from "../human/escalation_store.js";
 import { DecisionExecutor } from "../human/decision_executor.js";
@@ -130,6 +131,7 @@ export function createApp(options: ServerOptions = {}): {
   api.route("", contextRoutes(manager));
   api.route("/feedback", feedbackRoutes(manager));
   api.route("/world", registerRoutes(manager));
+  api.route("/world", graphOpLogRoutes(manager));
   api.route("/manual", manualRoutes(manager));
 
   app.route("/api/v1", api);

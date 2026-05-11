@@ -244,6 +244,49 @@ server.tool("register_world", "智能注册（推理节点类型+自动生成边
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
+// ── 时间维度（GraphOpLog）──
+
+server.tool(
+  "query_graph_ops",
+  "查询图操作历史（时间维度 · 解锁'昨天发生了什么'）",
+  {
+    domain: z.string(),
+    operation: z.enum([
+      "add_node", "update_node", "remove_node", "add_edge", "remove_edge",
+    ]).optional(),
+    target_id: z.string().optional(),
+    caller_id: z.string().optional(),
+    since: z.number().optional(),
+    until: z.number().optional(),
+    limit: z.number().int().min(1).max(1000).optional(),
+  },
+  async ({ domain, operation, target_id, caller_id, since, until, limit }) => {
+    const params = new URLSearchParams();
+    if (operation) params.set("operation", operation);
+    if (target_id) params.set("target_id", target_id);
+    if (caller_id) params.set("caller_id", caller_id);
+    if (since !== undefined) params.set("since", String(since));
+    if (until !== undefined) params.set("until", String(until));
+    if (limit !== undefined) params.set("limit", String(limit));
+    const qs = params.toString();
+    const data = await api("GET", `/world/${d(domain)}/events${qs ? `?${qs}` : ""}`);
+    return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+  }
+);
+
+server.tool(
+  "get_node_history",
+  "获取单一节点的全部变更历史（before/after 双快照）",
+  {
+    domain: z.string(),
+    node_id: z.string(),
+  },
+  async ({ domain, node_id }) => {
+    const data = await api("GET", `/world/${d(domain)}/node/${encodeURIComponent(node_id)}/history`);
+    return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+  }
+);
+
 // ── 操作手册（agent 自助导航）──
 
 server.tool(

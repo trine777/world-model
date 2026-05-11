@@ -4,6 +4,7 @@
 // ============================================================
 
 import { WorldGraph } from "../object_layer/world_graph.js";
+import { GraphOpLog } from "../object_layer/graph_op_log.js";
 import { StatisticsCollector } from "../object_layer/statistics.js";
 import { BehaviorRuleEngine } from "../behavior_layer/rule_engine.js";
 import { BehaviorLlmReducer } from "../behavior_layer/llm_reducer.js";
@@ -27,6 +28,7 @@ import type { AnyWorldNode } from "../object_layer/nodes.js";
 export interface WorldInstance {
   domain: string;
   graph: WorldGraph;
+  graphOpLog: GraphOpLog;
   stats: StatisticsCollector;
   eventLoop: EventLoop;
   ruleEngine: BehaviorRuleEngine;
@@ -65,7 +67,8 @@ export class WorldManager {
       throw new Error(`World '${domain}' already exists`);
     }
 
-    const graph = new WorldGraph();
+    const graphOpLog = new GraphOpLog();
+    const graph = new WorldGraph({ graphOpLog });
     const stats = new StatisticsCollector();
     const eventLog = new InMemoryEventLog();
     const deadLetterQueue = new InMemoryDeadLetterQueue();
@@ -213,7 +216,7 @@ export class WorldManager {
     });
 
     const instance: WorldInstance = {
-      domain, graph, stats, eventLoop, ruleEngine,
+      domain, graph, graphOpLog, stats, eventLoop, ruleEngine,
       reasoningEngine, intentEngine,
       eventLog, deadLetterQueue, performanceMonitor,
       dispatcher, registry,
