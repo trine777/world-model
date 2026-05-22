@@ -31,7 +31,15 @@ function makeApiCaller(opts: McpToolsOptions) {
       });
       const data = await res.json();
       if (!res.ok) {
-        const msg = (data as any)?.message ?? `HTTP ${res.status}`;
+        // 透传完整错误信息 · agent 才能自修
+        // server 返回形态 ① { code, message }（业务错误） ② { error, details: [zod issues] }（校验错误）
+        const d = data as any;
+        const parts: string[] = [];
+        if (d?.code) parts.push(`code=${d.code}`);
+        if (d?.error) parts.push(`error=${d.error}`);
+        if (d?.message) parts.push(`message=${d.message}`);
+        if (d?.details) parts.push(`details=${JSON.stringify(d.details)}`);
+        const msg = parts.length ? parts.join(" · ") : `HTTP ${res.status}`;
         throw new Error(`API error ${res.status}: ${msg}`);
       }
       return data;
