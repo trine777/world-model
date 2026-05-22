@@ -143,7 +143,19 @@ async function seedSkills() {
   let ei = 0;
 
   for (const s of pipeline) {
-    nodes.push({ id: `stage_${s.stage}`, type: "structure", structure_type: "pipeline_stage", schema: { organs: s.organs, order: pipeline.indexOf(s) }, meta: { stage: s.stage } });
+    const idx = pipeline.indexOf(s);
+    nodes.push({
+      id: `stage_${s.stage}`,
+      type: "structure",
+      structure_type: "pipeline_stage",
+      name: `Stage ${idx + 1}: ${s.stage}`,
+      short_label: s.stage,
+      description: `软件开发生命周期第 ${idx + 1} 阶段 · 包含 ${s.organs.length} 个 organ：${s.organs.join(", ")}`,
+      status: "active",
+      source: "seedSkills",
+      schema: { organs: s.organs, order: idx },
+      meta: { stage: s.stage },
+    });
   }
   for (let i = 1; i < pipeline.length; i++) {
     edges.push({ id: `ep_${ei++}`, from_node_id: `stage_${pipeline[i-1].stage}`, to_node_id: `stage_${pipeline[i].stage}`, relation: "depends_on" });
@@ -151,10 +163,32 @@ async function seedSkills() {
 
   const organIds = new Set(Object.keys(organs));
   for (const [oid, org] of Object.entries(organs)) {
-    nodes.push({ id: `organ_${oid}`, type: "structure", structure_type: "organ", schema: { stage: org.stage, nail_count: Object.keys(org.nails).length }, meta: { name: org.name, english: org.english, description: org.description, trigger_keywords: org.trigger_keywords } });
+    nodes.push({
+      id: `organ_${oid}`,
+      type: "structure",
+      structure_type: "organ",
+      name: org.name || oid,
+      short_label: oid,
+      description: org.description || `${org.english || oid} · 隶属 stage_${org.stage} · ${Object.keys(org.nails).length} 个 action_nail`,
+      status: "active",
+      source: "seedSkills",
+      schema: { stage: org.stage, nail_count: Object.keys(org.nails).length },
+      meta: { english: org.english, trigger_keywords: org.trigger_keywords },
+    });
     edges.push({ id: `er_${ei++}`, from_node_id: `stage_${org.stage}`, to_node_id: `organ_${oid}`, relation: "references" });
     for (const [nid, nail] of Object.entries(org.nails)) {
-      nodes.push({ id: `nail_${nid}`, type: "structure", structure_type: "action_nail", schema: { atom: nail.atom, impl: nail.impl }, meta: { organ: oid, description: nail.description } });
+      nodes.push({
+        id: `nail_${nid}`,
+        type: "structure",
+        structure_type: "action_nail",
+        name: nail.description || nid,
+        short_label: nid,
+        description: `${nail.atom} · impl=${nail.impl} · 隶属 organ_${oid}`,
+        status: "active",
+        source: "seedSkills",
+        schema: { atom: nail.atom, impl: nail.impl },
+        meta: { organ: oid },
+      });
       edges.push({ id: `en_${ei++}`, from_node_id: `organ_${oid}`, to_node_id: `nail_${nid}`, relation: "produces" });
     }
     for (const d of org.downstream) {
@@ -162,8 +196,20 @@ async function seedSkills() {
     }
   }
 
-  // Execute
-  await app.request(`${BASE}/api/v1/world`, json({ domain: "digital_infrastructure", meta: { name: "数字基础设施器官系统" } }));
+  // Execute · world.meta 必须自包含自描述（A · agent 接入即懂）
+  await app.request(`${BASE}/api/v1/world`, json({
+    domain: "digital_infrastructure",
+    meta: {
+      name: "数字基础设施器官系统",
+      description: `NailForge 软件开发全生命周期图谱：${pipeline.length} stage × ${Object.keys(organs).length} organ × ${Object.values(organs).reduce((s, o) => s + Object.keys(o.nails).length, 0)} action_nail 的有向流水线`,
+      purpose: "agent 可按 stage → organ → nail 三层定位任何能力点 · 也可按 depends_on 边追溯执行顺序",
+      entry_points: pipeline[0] ? [`stage_${pipeline[0].stage}`] : [],
+      key_concepts: ["pipeline_stage（开发阶段）", "organ（能力器官 · 一组 nail 集合）", "action_nail（最小执行单元 · 含 atom + impl）"],
+      key_relations: ["depends_on（拓扑序）", "references（stage→organ 归属）", "produces（organ→nail 产出）"],
+      source: "NailForge warehouse · seedSkills() from skills/skill_index.yaml",
+      agent_hint: "新接入 agent：先 get_state 看节点统计 · 再 get_graph 翻 stage_* 系列了解 pipeline · 沿 depends_on 走拓扑",
+    },
+  }));
   const res = await app.request(`${BASE}/api/v1/world/digital_infrastructure/graph/batch`, json({ nodes, edges }));
   const body = await res.json() as any;
   console.log(`📋 Seeded: ${body.added_nodes} nodes, ${body.added_edges} edges${body.errors?.length ? ` (${body.errors.length} errors)` : ""}`);
