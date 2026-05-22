@@ -29,6 +29,85 @@ export function stateRoutes(manager: WorldManager): Hono {
     });
   });
 
+  // GET /world/:domain/intro — agent 自描述快照（meta + topology + key nodes + hint）
+  app.get("/:domain/intro", (c) => {
+    const world = manager.get(c.req.param("domain"));
+    if (!world) throw Errors.notFound("World", c.req.param("domain"));
+    const snapshot = world.graph.snapshot();
+    const nodes = snapshot.nodes;
+    const edges = snapshot.edges;
+
+    // by_structure_type 统计（structure_type 是 structure 节点的二级分类）
+    const byStructureType: Record<string, number> = {};
+    for (const n of nodes) {
+      const st = (n as any).structure_type;
+      if (st) byStructureType[st] = (byStructureType[st] ?? 0) + 1;
+    }
+
+    // by_type 统计（节点 9 大类）
+    const byType: Record<string, number> = {};
+    for (const n of nodes) {
+      byType[n.type] = (byType[n.type] ?? 0) + 1;
+    }
+
+    // 边关系分布
+    const byRelation: Record<string, number> = {};
+    for (const e of edges) {
+      byRelation[e.relation] = (byRelation[e.relation] ?? 0) + 1;
+    }
+
+    // 度数（入 + 出）— 找 key_nodes top 5
+    const inDeg: Record<string, number> = {};
+    const outDeg: Record<string, number> = {};
+    for (const e of edges) {
+      outDeg[e.from_node_id] = (outDeg[e.from_node_id] ?? 0) + 1;
+      inDeg[e.to_node_id] = (inDeg[e.to_node_id] ?? 0) + 1;
+    }
+    const keyNodes = nodes
+      .map((n) => ({
+        id: n.id,
+        name: n.name || undefined,
+        short_label: n.short_label || undefined,
+        type: n.type,
+        structure_type: (n as any).structure_type,
+        in_degree: inDeg[n.id] ?? 0,
+        out_degree: outDeg[n.id] ?? 0,
+        total_degree: (inDeg[n.id] ?? 0) + (outDeg[n.id] ?? 0),
+      }))
+      .sort((a, b) => b.total_degree - a.total_degree)
+      .slice(0, 5);
+
+    // 入口点：meta.entry_points 优先，否则推断（无入边的节点）
+    const declaredEntries = Array.isArray((world.meta as any)?.entry_points)
+      ? ((world.meta as any).entry_points as string[])
+      : undefined;
+    const inferredEntries = declaredEntries
+      ? undefined
+      : nodes.filter((n) => !(inDeg[n.id] ?? 0)).slice(0, 5).map((n) => n.id);
+
+    return c.json({
+      domain: world.domain,
+      meta: world.meta,
+      created_at: world.created_at,
+      topology: {
+        node_count: nodes.length,
+        edge_count: edges.length,
+        by_type: byType,
+        by_structure_type: byStructureType,
+        by_relation: byRelation,
+      },
+      entry_points: declaredEntries ?? inferredEntries,
+      key_nodes: keyNodes,
+      agent_hint: (world.meta as any)?.agent_hint ??
+        "调 get_state 看完整统计 · get_graph 翻 key_nodes 之一深入 · query_graph_ops 看历史",
+      next_calls_suggestion: [
+        { tool: "get_state", purpose: "完整统计含意图张量" },
+        { tool: "get_graph", purpose: "翻节点（建议 limit=10 from key_nodes 起）" },
+        { tool: "get_node_history", purpose: "查 key_nodes 的变更链" },
+      ],
+    });
+  });
+
   // GET /world/:domain/graph — nodes + edges with pagination
   app.get("/:domain/graph", (c) => {
     const world = manager.get(c.req.param("domain"));

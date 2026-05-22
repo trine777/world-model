@@ -192,6 +192,7 @@ const API_DOCS = {
       group: "图谱操作",
       routes: [
         { method: "GET", path: "/world/:domain/state", desc: "世界状态快照（节点数、边数、意图、统计）" },
+        { method: "GET", path: "/world/:domain/intro", desc: "★ 世界自描述简介（meta + 拓扑 + key nodes + agent_hint · agent 首调）" },
         { method: "GET", path: "/world/:domain/graph", desc: "查询图谱（支持 ?limit=&offset= 分页）" },
         { method: "POST", path: "/world/:domain/graph/node", desc: "添加单个节点", body: { id: "string", type: "structure|flow|artifact", "...": "按类型补充字段" } },
         { method: "POST", path: "/world/:domain/graph/edge", desc: "添加单条边", body: { id: "string", from_node_id: "string", to_node_id: "string", relation: "string" } },

@@ -82,6 +82,16 @@ export function createWorldModelMcpServer(opts: McpToolsOptions): McpServer {
     return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
   });
 
+  server.tool(
+    "get_world_intro",
+    "★ 获取世界自描述简介（meta + 拓扑摘要 + key nodes + agent_hint）— agent 接入新 world 第一调用",
+    { domain: z.string() },
+    async ({ domain }) => {
+      const data = await api("GET", `/world/${d(domain)}/intro`);
+      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+    },
+  );
+
   server.tool("get_graph", "查询世界图谱（节点+边）", {
     domain: z.string(),
     limit: z.number().int().min(1).max(1000).optional(),
