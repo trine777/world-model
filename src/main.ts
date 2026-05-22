@@ -152,7 +152,7 @@ async function seedSkills() {
       short_label: s.stage,
       description: `软件开发生命周期第 ${idx + 1} 阶段 · 包含 ${s.organs.length} 个 organ：${s.organs.join(", ")}`,
       status: "active",
-      source: "seedSkills",
+      source: "imported",
       schema: { organs: s.organs, order: idx },
       meta: { stage: s.stage },
     });
@@ -171,7 +171,7 @@ async function seedSkills() {
       short_label: oid,
       description: org.description || `${org.english || oid} · 隶属 stage_${org.stage} · ${Object.keys(org.nails).length} 个 action_nail`,
       status: "active",
-      source: "seedSkills",
+      source: "imported",
       schema: { stage: org.stage, nail_count: Object.keys(org.nails).length },
       meta: { english: org.english, trigger_keywords: org.trigger_keywords },
     });
@@ -185,7 +185,7 @@ async function seedSkills() {
         short_label: nid,
         description: `${nail.atom} · impl=${nail.impl} · 隶属 organ_${oid}`,
         status: "active",
-        source: "seedSkills",
+        source: "imported",
         schema: { atom: nail.atom, impl: nail.impl },
         meta: { organ: oid },
       });
