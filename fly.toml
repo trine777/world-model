@@ -1,0 +1,55 @@
+# Fly.io 部署配置 · World Model Kernel
+# 一人公司规模 · 单 region · 单实例 · volume 持久化
+# 使用：
+#   1) fly launch --copy-config --no-deploy   # 首次创建 app（接受 fly.toml 默认）
+#   2) fly secrets set API_KEY=... LLM_API_KEY=...
+#   3) fly volumes create wm_data --size 1 --region nrt
+#   4) fly deploy
+
+app = "world-model"            # 改成你的 app 名（fly launch 时会问）
+primary_region = "nrt"         # 东京（离上海最近 · 看 fly platform regions）
+kill_signal = "SIGINT"
+kill_timeout = "15s"
+
+[build]
+  image = "ghcr.io/trine777/world-model:latest"
+  # 若 GHCR 私有，需 fly secrets set GHCR_TOKEN=... + image_auth
+
+[env]
+  PORT = "3001"
+  NODE_ENV = "production"
+  LLM_PROVIDER = "kimi"
+  RATE_LIMIT_PER_MIN = "60"
+
+# 持久化 SQLite + skills 数据
+[[mounts]]
+  source = "wm_data"
+  destination = "/app/data"
+
+[http_service]
+  internal_port = 3001
+  force_https = true            # Fly 自动 HTTPS（含 wildcard cert）
+  auto_stop_machines = "off"    # MCP session 是 stateful · 不能 stop
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    # SSE 长连接占住 connection · 给宽一点
+    soft_limit = 200
+    hard_limit = 250
+
+# 健康检查（容器内 curl /health · 见 Dockerfile HEALTHCHECK）
+[[http_service.checks]]
+  grace_period = "30s"
+  interval = "30s"
+  method = "GET"
+  path = "/health"
+  protocol = "http"
+  timeout = "5s"
+
+# 实例规格（一人公司 · 256MB / shared-cpu-1x 足够 · 后续按需 fly scale memory）
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 512

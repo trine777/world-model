@@ -4,6 +4,7 @@
 // ============================================================
 
 import { Hono } from "hono";
+import { rateLimiter } from "hono-rate-limiter";
 import { WorldManager, type WorldManagerOptions } from "./world_manager.js";
 import { errorHandler } from "./errors.js";
 import { worldRoutes } from "./routes/world.js";
@@ -38,6 +39,31 @@ export function createApp(options: ServerOptions = {}): {
   const decisionExecutor = new DecisionExecutor({ escalationStore });
   const app = new Hono();
   const log = options.logger;
+
+  // ── Rate limit（按 IP · 60 req/min · /health 免，避免拒服务）──
+  // 单租户场景：不分用户，按对端 IP 限流；可被反代 X-Forwarded-For 覆盖
+  const RATE_WINDOW_MS = 60 * 1000;
+  const RATE_MAX = parseInt(process.env.RATE_LIMIT_PER_MIN ?? "60", 10);
+  if (RATE_MAX > 0) {
+    app.use("*", async (c, next) => {
+      // 放过 health（监控/healthcheck 不该被限流）
+      if (c.req.path === "/health") return next();
+      return rateLimiter({
+        windowMs: RATE_WINDOW_MS,
+        limit: RATE_MAX,
+        standardHeaders: "draft-7",
+        keyGenerator: (ctx) =>
+          ctx.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
+          ctx.req.header("x-real-ip") ??
+          "unknown",
+        handler: (ctx) =>
+          ctx.json(
+            { code: "RATE_LIMITED", message: `Exceeded ${RATE_MAX} req/min`, timestamp: Date.now() },
+            429,
+          ),
+      })(c, next);
+    });
+  }
 
   // ── Request body size limit (1MB) ──
   const MAX_BODY_BYTES = 1024 * 1024;
