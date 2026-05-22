@@ -38,7 +38,8 @@ export class IntentBlender {
   // INT-007: 融合流程
   blend(autonomous: IntentTensor): IntentTensor {
     const domain = autonomous.domain;
-    const { overrides, hasLock } = this.injectedStore.resolveOverrides(domain);
+    // ★ 传 autonomous 当 nudge 的 current 锚点（修：stability=1 时也能 nudge 回来）
+    const { overrides, hasLock } = this.injectedStore.resolveOverrides(domain, autonomous);
 
     // Lock mode: skip blending, use injected directly
     if (hasLock) {

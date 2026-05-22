@@ -83,7 +83,12 @@ export class InjectedIntentStore {
   }
 
   // INT-005: 合并所有活跃注入的 overrides（考虑模式和衰减）
-  resolveOverrides(domain: string): {
+  // ★ autonomousAnchor 参数：nudge 的 current 锚点必须用 autonomous 真值
+  //   否则 stability=1 时 nudge 0.5 → current 用 default 0.5 → 推动 = 0，徒劳
+  resolveOverrides(
+    domain: string,
+    autonomousAnchor?: Partial<IntentDimensions>,
+  ): {
     overrides: Partial<IntentDimensions>;
     hasLock: boolean;
   } {
@@ -112,10 +117,13 @@ export class InjectedIntentStore {
           }
         }
       } else {
-        // nudge: apply as delta with decay
+        // nudge: 朝目标值"轻推" · current 优先用前序合并值，否则用 autonomous 真值，最后才退回 default
         for (const [key, value] of Object.entries(intent.overrides)) {
           if (value !== undefined) {
-            const current = (merged as any)[key] ?? 0.5;
+            const current =
+              (merged as any)[key] ??
+              (autonomousAnchor as any)?.[key] ??
+              0.5;
             const nudgeStrength = 0.3;
             (merged as any)[key] = current + (value - current) * nudgeStrength * decay;
           }
