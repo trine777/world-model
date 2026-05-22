@@ -13,6 +13,7 @@ import type { SummarySignals } from "../reasoning_layer/types.js";
 import { AutonomousIntentEngine, DefaultStrategy } from "./autonomous_engine.js";
 import { InjectedIntentStore } from "./injected_store.js";
 import { IntentBlender } from "./blender.js";
+import { CLanguageGenerator } from "../clanguage/generator.js";
 import {
   type IntentTensor,
   type IntentStrategy,
@@ -49,6 +50,9 @@ export class IntentEngine {
 
   // Current blended tensor per domain
   private current = new Map<string, IntentTensor>();
+
+  // 能力 #3：C-Language 入主链
+  private readonly cGen = new CLanguageGenerator();
 
   constructor(options: IntentEngineOptions) {
     this.graph = options.graph;
@@ -93,6 +97,9 @@ export class IntentEngine {
 
     // Blend with injected
     const blended = this.blender.blend(autonomous);
+
+    // 能力 #3：填 c_summary（C-Language 入主链）
+    blended.c_summary = this.cGen.fromIntentTensor(blended);
 
     this.current.set(domain, blended);
 

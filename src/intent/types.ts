@@ -4,6 +4,7 @@
 // ============================================================
 
 import type { SummarySignals } from "../reasoning_layer/types.js";
+import type { CExpression } from "../clanguage/types.js";
 export type { SummarySignals } from "../reasoning_layer/types.js";
 
 export interface IntentTensor {
@@ -24,6 +25,14 @@ export interface IntentTensor {
   computed_at: number;
   inputs?: IntentInputSignals;
   alpha: number;
+
+  // ── 能力 #3：C-Language 入主链 ──
+  /**
+   * 7 维向量的澄界语言摘要（generator.fromIntentTensor 自动填）。
+   * 让人审看到符号化主导维度，比看 7 维数字直观 10x。
+   * 例：['〽️', '⚓', '⤳', '↺'] = 意图锚定 → 稳定 → 路径 → 闭环
+   */
+  c_summary?: CExpression;
 }
 
 export interface IntentInputSignals {

@@ -1,9 +1,14 @@
 import type {
   AnyWorldNode,
   ArtifactNode,
+  ConceptNode,
   FlowNode,
+  IncidentNode,
   IntentSnapshotNode,
+  ObservationNode,
+  SignalNode,
   StructureNode,
+  SymbolNode,
   WorldNode
 } from "./nodes.js";
 
@@ -84,12 +89,91 @@ export function isIntentSnapshotNode(node: unknown): node is IntentSnapshotNode 
   );
 }
 
+export function isConceptNode(node: unknown): node is ConceptNode {
+  if (!isBaseWorldNode(node)) return false;
+  const n = node as unknown as Record<string, unknown>;
+  return (
+    n.type === "concept" &&
+    isString(n.concept_id) &&
+    isString(n.definition)
+  );
+}
+
+export function isSymbolNode(node: unknown): node is SymbolNode {
+  if (!isBaseWorldNode(node)) return false;
+  const n = node as unknown as Record<string, unknown>;
+  const validForms = new Set(["c_language", "unicode", "ascii_token"]);
+  return (
+    n.type === "symbol" &&
+    isString(n.symbol_form) && validForms.has(n.symbol_form as string) &&
+    isString(n.surface) &&
+    isString(n.paradigmatic_class) &&
+    isString(n.stipulated_semantics)
+  );
+}
+
+export function isObservationNode(node: unknown): node is ObservationNode {
+  if (!isBaseWorldNode(node)) return false;
+  const n = node as unknown as Record<string, unknown>;
+  const validTypes = new Set(["log", "metric", "span", "state_change", "execution"]);
+  return (
+    n.type === "observation" &&
+    isString(n.observation_type) && validTypes.has(n.observation_type as string) &&
+    isString(n.observer_id) &&
+    isString(n.observation_frame) &&
+    isNumber(n.event_time) &&
+    isNumber(n.ingest_time) &&
+    isRecord(n.payload)
+  );
+}
+
+export function isSignalNode(node: unknown): node is SignalNode {
+  if (!isBaseWorldNode(node)) return false;
+  const n = node as unknown as Record<string, unknown>;
+  const validTypes = new Set([
+    "threshold_crossed", "pattern_matched", "anomaly_detected",
+    "drift_detected", "silent_failure", "human_flagged"
+  ]);
+  const validSev = new Set(["info", "warn", "critical"]);
+  return (
+    n.type === "signal" &&
+    isString(n.signal_type) && validTypes.has(n.signal_type as string) &&
+    isString(n.severity) && validSev.has(n.severity as string) &&
+    isNumber(n.confidence) &&
+    Array.isArray(n.subject_node_ids) &&
+    isRecord(n.payload)
+  );
+}
+
+export function isIncidentNode(node: unknown): node is IncidentNode {
+  if (!isBaseWorldNode(node)) return false;
+  const n = node as unknown as Record<string, unknown>;
+  const validStatus = new Set([
+    "open", "investigating", "mitigated", "closed", "false_alarm", "auto_archived"
+  ]);
+  const validCat = new Set([
+    "anomaly", "drift", "regression", "saturation", "contradiction", "silent_failure"
+  ]);
+  return (
+    n.type === "incident" &&
+    isString(n.incident_status) && validStatus.has(n.incident_status as string) &&
+    isString(n.category) && validCat.has(n.category as string) &&
+    Array.isArray(n.triggering_signal_ids) &&
+    isNumber(n.opened_at)
+  );
+}
+
 export function isAnyWorldNode(node: unknown): node is AnyWorldNode {
   return (
     isStructureNode(node) ||
     isFlowNode(node) ||
     isArtifactNode(node) ||
-    isIntentSnapshotNode(node)
+    isIntentSnapshotNode(node) ||
+    isConceptNode(node) ||
+    isSymbolNode(node) ||
+    isObservationNode(node) ||
+    isSignalNode(node) ||
+    isIncidentNode(node)
   );
 }
 

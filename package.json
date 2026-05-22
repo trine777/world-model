@@ -17,8 +17,10 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.19.9",
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "better-sqlite3": "^12.6.2",
     "hono": "^4.12.2",
+    "hono-rate-limiter": "^0.5.3",
     "tsx": "^4.21.0",
     "zod": "^4.3.6"
   }

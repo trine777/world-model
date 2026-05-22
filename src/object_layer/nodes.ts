@@ -4,7 +4,20 @@
 
 // --- 通用基础 ---
 
-export type NodeType = "structure" | "flow" | "artifact" | "intent_snapshot";
+export type NodeType =
+  // 旧 4 类（不动）
+  | "structure"
+  | "flow"
+  | "artifact"
+  | "intent_snapshot"
+  // Layer 1 新增（符号本体）
+  | "concept"
+  | "symbol"
+  // Layer 3 新增（观察认识论）
+  | "observation"
+  // Layer 4A 新增（征兆论）
+  | "signal"
+  | "incident";
 
 export type NodeStatus = "draft" | "active" | "deprecated" | "completed" | "failed" | "archived";
 export type NodeSource = "human" | "ai" | "imported" | "autonomous" | "injected" | "blended";
@@ -147,10 +160,87 @@ export interface IntentSnapshotNode extends WorldNode, NodeWithChildren {
   snapshot_reason?: string;      // 快照触发原因（定时 / 重大变更 / 人类注入等）
 }
 
+// --- Concept（概念 · Layer 1 内容层所指）---
+
+export interface ConceptNode extends WorldNode {
+  type: "concept";
+  concept_id: string;            // 全局唯一概念标识（如 "search_intent"）
+  definition: string;            // 自然语言定义
+  related_concepts?: string[];   // 关联概念 id（domain 内）
+}
+
+// --- Symbol（符号 · Layer 1 表达层约定载体）---
+
+export interface SymbolNode extends WorldNode {
+  type: "symbol";
+  symbol_form: "c_language" | "unicode" | "ascii_token";
+  surface: string;               // 实际字符（如 "⟁"）
+  paradigmatic_class: string;    // 类别（如 "generation_factor"）
+  stipulated_semantics: string;  // 约定语义（中文释义）
+  human_readable_name?: string;  // 单字短名（如 "澈"）
+}
+
+// --- Observation（观察 · Layer 3 原子观测单元）---
+
+export interface ObservationNode extends WorldNode {
+  type: "observation";
+  observation_type:
+    | "log" | "metric" | "span" | "state_change" | "execution";
+  observer_id: string;            // 谁观察的（agent/system/human id）
+  observation_frame: string;      // 视角（domain:world:scope）
+  event_time: number;             // 事件实际发生时间
+  ingest_time: number;            // 进入系统时间
+  payload: Record<string, any>;
+  trace_id?: string;
+  span_id?: string;
+}
+
+// --- Signal（信号 · Layer 4A 显著事件）---
+
+export interface SignalNode extends WorldNode {
+  type: "signal";
+  signal_type:
+    | "threshold_crossed"
+    | "pattern_matched"
+    | "anomaly_detected"
+    | "drift_detected"
+    | "silent_failure"
+    | "human_flagged";
+  severity: "info" | "warn" | "critical";
+  confidence: number;             // 0..1
+  subject_node_ids: string[];     // 信号涉及的节点
+  source_event_ids?: string[];    // 派生自哪些 ObservationNode
+  payload: Record<string, any>;
+}
+
+// --- Incident（事件 · Layer 4A 风险实例化）---
+
+export interface IncidentNode extends WorldNode {
+  type: "incident";
+  incident_status:
+    | "open"
+    | "investigating"
+    | "mitigated"
+    | "closed"
+    | "false_alarm"
+    | "auto_archived";
+  category:
+    | "anomaly" | "drift" | "regression"
+    | "saturation" | "contradiction" | "silent_failure";
+  triggering_signal_ids: string[];
+  opened_at: number;
+  closed_at?: number;
+}
+
 // --- 联合类型 ---
 
 export type AnyWorldNode =
   | StructureNode
   | FlowNode
   | ArtifactNode
-  | IntentSnapshotNode;
+  | IntentSnapshotNode
+  | ConceptNode
+  | SymbolNode
+  | ObservationNode
+  | SignalNode
+  | IncidentNode;

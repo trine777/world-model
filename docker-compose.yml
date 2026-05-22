@@ -1,0 +1,51 @@
+# docker-compose 备选 · 自有 VPS 一栈起（World Model + Caddy 自动 HTTPS）
+# 用法：
+#   1) cp .env.example .env && 填值（API_KEY / LLM_API_KEY / DOMAIN）
+#   2) docker compose up -d
+#   3) Caddy 会自动申请 Let's Encrypt 证书（DOMAIN 必须解析到本机）
+
+services:
+  world-model:
+    image: ghcr.io/trine777/world-model:latest
+    container_name: world-model
+    restart: unless-stopped
+    expose:
+      - "3001"
+    environment:
+      PORT: "3001"
+      NODE_ENV: production
+      API_KEY: ${API_KEY}
+      LLM_PROVIDER: ${LLM_PROVIDER:-kimi}
+      LLM_API_KEY: ${LLM_API_KEY}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.moonshot.cn}
+      LLM_MODEL: ${LLM_MODEL:-kimi-k2.5}
+      RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-60}
+    volumes:
+      - wm-data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - world-model
+
+volumes:
+  wm-data:
+  caddy-data:
+  caddy-config:

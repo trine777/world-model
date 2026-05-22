@@ -1,0 +1,30 @@
+# Caddy 自动 HTTPS · 反代 World Model
+# DOMAIN 必须解析到本机 IP
+
+{$DOMAIN} {
+    encode gzip
+
+    # MCP 端点 · SSE 必须禁 buffer + 长 timeout
+    @mcp path /mcp /mcp/*
+    handle @mcp {
+        reverse_proxy world-model:3001 {
+            flush_interval -1
+            transport http {
+                response_header_timeout 1h
+                read_buffer 8192
+            }
+        }
+    }
+
+    # 其余路由（REST / dashboard / health）
+    handle {
+        reverse_proxy world-model:3001
+    }
+
+    log {
+        output file /data/access.log {
+            roll_size 10mb
+            roll_keep 5
+        }
+    }
+}

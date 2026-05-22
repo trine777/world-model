@@ -1,4 +1,17 @@
 import type { BehaviorRecord, BehaviorType, ExecutionEvent } from "./types.js";
+import { CLanguageGenerator } from "../clanguage/generator.js";
+
+const cGen = new CLanguageGenerator();
+
+/** 给 BehaviorRecord 自动填 c_expression（能力 #3） */
+function withCExpression(record: BehaviorRecord): BehaviorRecord {
+  try {
+    return { ...record, c_expression: cGen.fromBehaviorRecord(record) };
+  } catch {
+    // 生成失败不阻塞主路径
+    return record;
+  }
+}
 
 export type RuleRegistry = Map<string, BehaviorType[]>;
 
@@ -23,7 +36,7 @@ export class BehaviorRuleEngine {
       const payload = event.payload as Record<string, unknown> | null;
       const hint = payload?.behavior_hint;
       if (typeof hint === "string" && isValidBehaviorType(hint)) {
-        return [{
+        return [withCExpression({
           id: `${event.id}:1`,
           event_id: event.id,
           domain: event.domain,
@@ -31,13 +44,17 @@ export class BehaviorRuleEngine {
           target_objects: extractTargetObjects(event.payload),
           payload: event.payload,
           interpretation_path: "rule",
-          timestamp: event.timestamp
-        }];
+          timestamp: event.timestamp,
+          // 能力 #2 决策追溯
+          reasoning_trace: `payload.behavior_hint="${hint}" 命中规则 fallback（registry 无 event.type 映射）`,
+          evidence_refs: [`event:${event.id}`, `hint:${hint}`],
+          confidence_breakdown: { rule_fallback: 0.7 },
+        })];
       }
       throw new Error(`No rule mapping for event type: ${event.type}`);
     }
 
-    return behaviorTypes.map((behaviorType, idx) => ({
+    return behaviorTypes.map((behaviorType, idx) => withCExpression({
       id: `${event.id}:${idx + 1}`,
       event_id: event.id,
       domain: event.domain,
@@ -45,7 +62,11 @@ export class BehaviorRuleEngine {
       target_objects: extractTargetObjects(event.payload),
       payload: event.payload,
       interpretation_path: "rule" as const,
-      timestamp: event.timestamp
+      timestamp: event.timestamp,
+      // 能力 #2 决策追溯
+      reasoning_trace: `规则匹配：event.type="${event.type}" → behavior_type="${behaviorType}"`,
+      evidence_refs: [`event:${event.id}`, `rule:${event.type}->${behaviorType}`],
+      confidence_breakdown: { rule_match: 1.0 },
     }));
   }
 

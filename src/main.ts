@@ -6,6 +6,7 @@ import { serve } from "@hono/node-server";
 import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { createApp } from "./api/server.js";
+import { mcpRoutes } from "./api/routes/mcp.js";
 import { Logger } from "./shared/logger.js";
 import { loadConfig } from "./shared/config.js";
 import { AnthropicClient } from "./shared/anthropic_client.js";
@@ -42,6 +43,12 @@ logger.info("sqlite_store_enabled", { path: dbPath });
 
 const { app, manager } = createApp({ logger, llmService, sqlite });
 const port = parseInt(process.env.PORT ?? "3001", 10);
+
+// ── MCP Streamable HTTP（远程 agent 入口） ──
+// 路径不放在 /api/v1/* 下，避开 createApp 的 1MB body 中间件
+// 自调本机 API 用 loopback + 同一 API_KEY
+const selfBaseUrl = `http://127.0.0.1:${port}`;
+app.route("/mcp", mcpRoutes({ selfBaseUrl, apiKey: process.env.API_KEY }));
 
 // ── Restore worlds from database ──
 async function restoreWorlds() {
@@ -162,11 +169,13 @@ async function seedSkills() {
   console.log(`📋 Seeded: ${body.added_nodes} nodes, ${body.added_edges} edges${body.errors?.length ? ` (${body.errors.length} errors)` : ""}`);
 }
 
-const server = serve({ fetch: app.fetch, port }, async (info) => {
+// 先恢复数据再开始监听，避免早期请求看到空状态
+await restoreWorlds();
+await seedSkills();
+
+const server = serve({ fetch: app.fetch, port }, (info) => {
   console.log(`🌍 WindborneOS World Model running on http://localhost:${info.port}`);
   console.log(`📊 Dashboard: http://localhost:${info.port}/dashboard`);
-  await restoreWorlds();
-  await seedSkills();
 });
 
 // ── Graceful shutdown ──
