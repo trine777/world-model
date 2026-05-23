@@ -56,12 +56,20 @@ export function stateRoutes(manager: WorldManager): Hono {
       byRelation[e.relation] = (byRelation[e.relation] ?? 0) + 1;
     }
 
-    // 度数（入 + 出）— 找 key_nodes top 5
-    const inDeg: Record<string, number> = {};
-    const outDeg: Record<string, number> = {};
+    // 度数（按 relation 拆分）— ★ 修 Run 1 评测发现的 P0 bug：原 in_degree 是裸入度
+    // 现：{ total, by_relation: { depends_on, references, produces, ... } }
+    // 让 agent 能区分"依赖入度" vs "归属入度" vs "产出入度"，避免聚合字段误读
+    const inByRel: Record<string, Record<string, number>> = {};
+    const outByRel: Record<string, Record<string, number>> = {};
+    const inTotal: Record<string, number> = {};
+    const outTotal: Record<string, number> = {};
     for (const e of edges) {
-      outDeg[e.from_node_id] = (outDeg[e.from_node_id] ?? 0) + 1;
-      inDeg[e.to_node_id] = (inDeg[e.to_node_id] ?? 0) + 1;
+      outTotal[e.from_node_id] = (outTotal[e.from_node_id] ?? 0) + 1;
+      inTotal[e.to_node_id] = (inTotal[e.to_node_id] ?? 0) + 1;
+      (outByRel[e.from_node_id] ??= {})[e.relation] =
+        ((outByRel[e.from_node_id] ?? {})[e.relation] ?? 0) + 1;
+      (inByRel[e.to_node_id] ??= {})[e.relation] =
+        ((inByRel[e.to_node_id] ?? {})[e.relation] ?? 0) + 1;
     }
     const keyNodes = nodes
       .map((n) => ({
@@ -70,9 +78,9 @@ export function stateRoutes(manager: WorldManager): Hono {
         short_label: n.short_label || undefined,
         type: n.type,
         structure_type: (n as any).structure_type,
-        in_degree: inDeg[n.id] ?? 0,
-        out_degree: outDeg[n.id] ?? 0,
-        total_degree: (inDeg[n.id] ?? 0) + (outDeg[n.id] ?? 0),
+        in_degree: { total: inTotal[n.id] ?? 0, by_relation: inByRel[n.id] ?? {} },
+        out_degree: { total: outTotal[n.id] ?? 0, by_relation: outByRel[n.id] ?? {} },
+        total_degree: (inTotal[n.id] ?? 0) + (outTotal[n.id] ?? 0),
       }))
       .sort((a, b) => b.total_degree - a.total_degree)
       .slice(0, 5);
@@ -83,7 +91,7 @@ export function stateRoutes(manager: WorldManager): Hono {
       : undefined;
     const inferredEntries = declaredEntries
       ? undefined
-      : nodes.filter((n) => !(inDeg[n.id] ?? 0)).slice(0, 5).map((n) => n.id);
+      : nodes.filter((n) => !(inTotal[n.id] ?? 0)).slice(0, 5).map((n) => n.id);
 
     return c.json({
       domain: world.domain,
@@ -105,6 +113,10 @@ export function stateRoutes(manager: WorldManager): Hono {
         { tool: "get_graph", purpose: "翻节点（建议 limit=10 from key_nodes 起）" },
         { tool: "get_node_history", purpose: "查 key_nodes 的变更链" },
       ],
+      field_hints: {
+        "key_nodes[].in_degree": "{ total, by_relation }：用 by_relation['depends_on'] 拿严格依赖入度，避免用 total 误算包含 references/produces 的混合入度",
+        "key_nodes[].out_degree": "同上结构",
+      },
     });
   });
 
