@@ -164,6 +164,40 @@ describe("InjectedIntentStore", () => {
     expect(hasLock).toBe(true);
     expect(overrides.stability).toBe(0.9);
   });
+
+  // ── PR#6 回归：nudge 锚点用 autonomousAnchor 真值 ──
+  it("★ nudge 用 autonomousAnchor 当 current · stability=1 时能真正推动", () => {
+    // 不传 anchor 时：current 退回 0.5 default · nudge(0.5) → 推动 = 0
+    store.inject({ domain: DOMAIN, overrides: { stability: 0.5 }, mode: "nudge", reason: "no-anchor" });
+    const r1 = store.resolveOverrides(DOMAIN);
+    expect(r1.overrides.stability).toBe(0.5); // 0.5 + (0.5 - 0.5) * 0.3 = 0.5
+
+    // 传 anchor 时：current = autonomous 真值 1.0 · nudge(0.5) 真正推动
+    const r2 = store.resolveOverrides(DOMAIN, {
+      stability: 1.0,
+      exploration: 0.3,
+      completeness: 0.5,
+      coherence: 0.5,
+      expression: 0.5,
+      expansion: 0.5,
+      importance: 0.5,
+    });
+    // 1.0 + (0.5 - 1.0) * 0.3 * decay(≈1) ≈ 0.85
+    expect(r2.overrides.stability).toBeDefined();
+    expect(r2.overrides.stability!).toBeLessThan(1.0);
+    expect(r2.overrides.stability!).toBeGreaterThan(0.5);
+  });
+
+  it("anchor 仅对 nudge 起作用 · 不影响 override / lock", () => {
+    store.inject({ domain: DOMAIN, overrides: { stability: 0.3 }, mode: "override", reason: "x" });
+    const r = store.resolveOverrides(DOMAIN, {
+      stability: 1.0,
+      exploration: 0.5, completeness: 0.5, coherence: 0.5,
+      expression: 0.5, expansion: 0.5, importance: 0.5,
+    });
+    // override 模式 anchor 应该被忽略
+    expect(r.overrides.stability).toBe(0.3); // override 直接生效 · decay≈1
+  });
 });
 
 // --- INT-006/007: Blender ---
