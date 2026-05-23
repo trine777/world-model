@@ -42,26 +42,28 @@ export function createApp(options: ServerOptions = {}): {
 
   // ── Rate limit（按 IP · 60 req/min · /health 免，避免拒服务）──
   // 单租户场景：不分用户，按对端 IP 限流；可被反代 X-Forwarded-For 覆盖
+  // ★ limiter 必须在中间件外只实例化一次 · 否则每请求都重置计数器（之前的 bug）
   const RATE_WINDOW_MS = 60 * 1000;
   const RATE_MAX = parseInt(process.env.RATE_LIMIT_PER_MIN ?? "60", 10);
   if (RATE_MAX > 0) {
+    const limiter = rateLimiter({
+      windowMs: RATE_WINDOW_MS,
+      limit: RATE_MAX,
+      standardHeaders: "draft-7",
+      keyGenerator: (ctx) =>
+        ctx.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
+        ctx.req.header("x-real-ip") ??
+        "unknown",
+      handler: (ctx) =>
+        ctx.json(
+          { code: "RATE_LIMITED", message: `Exceeded ${RATE_MAX} req/min`, timestamp: Date.now() },
+          429,
+        ),
+    });
     app.use("*", async (c, next) => {
       // 放过 health（监控/healthcheck 不该被限流）
       if (c.req.path === "/health") return next();
-      return rateLimiter({
-        windowMs: RATE_WINDOW_MS,
-        limit: RATE_MAX,
-        standardHeaders: "draft-7",
-        keyGenerator: (ctx) =>
-          ctx.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
-          ctx.req.header("x-real-ip") ??
-          "unknown",
-        handler: (ctx) =>
-          ctx.json(
-            { code: "RATE_LIMITED", message: `Exceeded ${RATE_MAX} req/min`, timestamp: Date.now() },
-            429,
-          ),
-      })(c, next);
+      return limiter(c, next);
     });
   }
 
