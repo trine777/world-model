@@ -18,13 +18,13 @@ export default defineConfig({
         "src/shared/types.ts",
         "src/**/*types.ts",
       ],
-      // 商业化门禁 v1：当前 lines 80.6% / branches 81.8% / functions 88%
-      // 设比现状低 5pp 防抖 · 不退步 · 任何下滑 CI fail
+      // 商业化门禁 v2：当前 lines 85.9% / branches 82.6% / functions 91.6%
+      // 设比现状低 ~5pp 防抖 · 不退步 · 任何下滑 CI fail
       thresholds: {
-        lines: 75,
-        functions: 85,
-        branches: 78,
-        statements: 75,
+        lines: 80,
+        functions: 88,
+        branches: 80,
+        statements: 80,
       },
     },
   },
