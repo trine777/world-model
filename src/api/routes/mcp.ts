@@ -29,8 +29,12 @@ interface SessionEntry {
 // stateful · 进程级 session 表（单租户 · 不分用户）
 const sessions = new Map<string, SessionEntry>();
 
-// 闲置 session GC（30 分钟未活动则关闭）
-const SESSION_IDLE_MS = 30 * 60 * 1000;
+// 闲置 session GC（24 小时未活动则关闭 · 单租户长连接友好）
+// 可通过 MCP_SESSION_IDLE_MS env 调整
+const SESSION_IDLE_MS = parseInt(
+  process.env.MCP_SESSION_IDLE_MS ?? String(24 * 60 * 60 * 1000),
+  10,
+);
 setInterval(() => {
   const now = Date.now();
   for (const [sid, entry] of sessions) {
@@ -61,30 +65,46 @@ export function mcpRoutes(opts: McpRouteOptions): Hono {
 
   const handle = async (c: any) => {
     const sid = c.req.header("mcp-session-id");
-    let entry: SessionEntry | undefined = sid ? sessions.get(sid) : undefined;
 
-    if (!entry) {
-      // 新 session（initialize 请求）
-      const transport = new WebStandardStreamableHTTPServerTransport({
-        sessionIdGenerator: () => randomUUID(),
-        onsessioninitialized: (newSid) => {
-          sessions.set(newSid, { transport, server, lastActiveAt: Date.now() });
-        },
-        onsessionclosed: (closedSid) => {
-          sessions.delete(closedSid);
-        },
-      });
-      const server = createWorldModelMcpServer({
-        baseUrl: opts.selfBaseUrl,
-        apiKey: opts.apiKey,
-      });
-      await server.connect(transport);
-      entry = { transport, server, lastActiveAt: Date.now() };
-    } else {
+    // Case 1：client 带 sid 但 server 找不到（过期 / 服务重启 / GC 掉）
+    //   → 必须明确 404 + -32001 · 客户端 SDK 收到会自动重 init
+    //   旧实现是偷偷新建空 transport · 然后 transport 内部拒回 "Server not initialized" 400 · agent 无从修复
+    if (sid) {
+      const entry = sessions.get(sid);
+      if (!entry) {
+        return c.json(
+          {
+            jsonrpc: "2.0",
+            error: {
+              code: -32001,
+              message: "Session expired or unknown · please reinitialize",
+              data: { session_id: sid, hint: "Send a new initialize request to obtain a fresh session id" },
+            },
+            id: null,
+          },
+          404,
+        );
+      }
       entry.lastActiveAt = Date.now();
+      return entry.transport.handleRequest(c.req.raw);
     }
 
-    return entry.transport.handleRequest(c.req.raw);
+    // Case 2：无 sid · 这必须是 initialize 请求 → 新建 transport + server pair
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator: () => randomUUID(),
+      onsessioninitialized: (newSid) => {
+        sessions.set(newSid, { transport, server, lastActiveAt: Date.now() });
+      },
+      onsessionclosed: (closedSid) => {
+        sessions.delete(closedSid);
+      },
+    });
+    const server = createWorldModelMcpServer({
+      baseUrl: opts.selfBaseUrl,
+      apiKey: opts.apiKey,
+    });
+    await server.connect(transport);
+    return transport.handleRequest(c.req.raw);
   };
 
   app.post("/", handle);

@@ -105,6 +105,59 @@ describe("/mcp Streamable HTTP endpoint", () => {
     expect(res.status).not.toBe(401);
   });
 
+  it("★ 失效 session id → 404 + -32001 'Session expired'（让 client 重 init · 不再吞为 'Server not initialized' 400）", async () => {
+    const res = await app.request(`${BASE}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+        "Authorization": "Bearer test-mcp-key",
+        "mcp-session-id": "11111111-1111-1111-1111-111111111111", // 不存在的 UUID
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 99, method: "tools/list", params: {} }),
+    });
+    expect(res.status).toBe(404);
+    const body = await res.json();
+    expect(body.jsonrpc).toBe("2.0");
+    expect(body.error.code).toBe(-32001);
+    expect(body.error.message).toContain("Session expired");
+    expect(body.error.data.session_id).toBe("11111111-1111-1111-1111-111111111111");
+    expect(body.error.data.hint).toContain("initialize");
+  });
+
+  it("失效 session id 后 · 重新 initialize（无 sid）能拿新 session", async () => {
+    // step1 · 用失效 id 调 → 404
+    const fail = await app.request(`${BASE}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+        "Authorization": "Bearer test-mcp-key",
+        "mcp-session-id": "deadbeef-dead-beef-dead-beefdeadbeef",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+    });
+    expect(fail.status).toBe(404);
+
+    // step2 · 无 sid 重 init → 200 + 新 sessionId
+    const ok = await app.request(`${BASE}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+        "Authorization": "Bearer test-mcp-key",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0", id: 1, method: "initialize",
+        params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "test", version: "1.0" } },
+      }),
+    });
+    expect(ok.status).toBe(200);
+    const newSid = ok.headers.get("mcp-session-id");
+    expect(newSid).toBeTruthy();
+    expect(newSid).not.toBe("deadbeef-dead-beef-dead-beefdeadbeef");
+  });
+
   it("DELETE 在有 session 的情况下能关闭", async () => {
     // 先 initialize 拿 session
     const init = await app.request(`${BASE}/mcp`, {
