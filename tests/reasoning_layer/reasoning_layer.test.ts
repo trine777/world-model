@@ -88,6 +88,44 @@ describe("GapDetection", () => {
     expect(blanks.length).toBe(0);
     expect(isolated.length).toBe(0);
   });
+
+  it("RSN-005: detects explicit gap_candidate markers even when wired into graph", () => {
+    // g1 已接入图（非孤立），仅靠拓扑无法发现——靠 meta.gap_candidate 显式信号
+    graph.addNode(makeStructure("s1"));
+    graph.addNode(createTestStructureNode({
+      id: "g1", domain: DOMAIN, structure_type: "schema",
+      meta: { gap_candidate: true },
+    }));
+    graph.addEdge(makeEdge("e1", "s1", "g1", "depends_on"));
+
+    const gaps = detector.detect(graph, DOMAIN);
+    const candidates = gaps.filter((g) => g.type === "gap_candidate");
+    expect(candidates.length).toBe(1);
+    expect(candidates[0].node_id).toBe("g1");
+    expect(candidates[0].severity).toBe("medium"); // 默认
+  });
+
+  it("RSN-005: honors gap_severity and gap_reason from meta", () => {
+    graph.addNode(createTestStructureNode({
+      id: "g1", domain: DOMAIN, structure_type: "schema",
+      meta: { gap_candidate: true, gap_severity: "high", gap_reason: "缺少鉴权层" },
+    }));
+
+    const c = detector.detect(graph, DOMAIN).find((g) => g.type === "gap_candidate");
+    expect(c).toBeDefined();
+    expect(c!.severity).toBe("high");
+    expect(c!.description).toBe("缺少鉴权层");
+  });
+
+  it("RSN-005: ignores deprecated nodes marked as gap_candidate", () => {
+    graph.addNode(createTestStructureNode({
+      id: "g1", domain: DOMAIN, structure_type: "schema", status: "deprecated",
+      meta: { gap_candidate: true },
+    }));
+
+    const candidates = detector.detect(graph, DOMAIN).filter((g) => g.type === "gap_candidate");
+    expect(candidates.length).toBe(0);
+  });
 });
 
 // --- Composition Inference Tests ---
