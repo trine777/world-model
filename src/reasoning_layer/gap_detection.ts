@@ -71,6 +71,7 @@ export class GapDetection {
     raw.push(...this.detectInputNoProducer(graph, domain));
     raw.push(...this.detectDomainBlanks(graph, domain));
     raw.push(...this.detectIsolatedNodes(graph, domain));
+    raw.push(...this.detectGapCandidates(graph, domain));
     return this.deduplicate(raw);
   }
 
@@ -243,6 +244,36 @@ export class GapDetection {
     return gaps;
   }
 
+  // RSN-005: 显式缺口标记检测
+  // 节点通过 meta.gap_candidate === true 显式声明"这是一个已知缺口/占位"。
+  // 与 RSN-001~004 的拓扑推导不同，这是语义信号——由建图者主动埋下。
+  // 可选 meta.gap_reason (string, 描述) · meta.gap_severity ("high"|"medium"|"low", 默认 medium)
+  private detectGapCandidates(graph: WorldGraph, domain: string): GapSignal[] {
+    const gaps: GapSignal[] = [];
+    // queryNodes 默认排除 archived；再排除 deprecated
+    const nodes = graph.queryNodes({ domain });
+
+    for (const node of nodes) {
+      if (!shouldConsiderNode(node)) continue;
+      if (node.meta?.gap_candidate !== true) continue;
+
+      const reason =
+        typeof node.meta?.gap_reason === "string" && node.meta.gap_reason.trim()
+          ? node.meta.gap_reason.trim()
+          : `Node "${node.id}" is explicitly marked as a gap candidate`;
+
+      gaps.push({
+        type: "gap_candidate",
+        node_id: node.id,
+        domain,
+        severity: normalizeSeverity(node.meta?.gap_severity),
+        description: reason,
+      });
+    }
+
+    return gaps;
+  }
+
   // --- IO matching helpers ---
 
   /**
@@ -317,4 +348,9 @@ export class GapDetection {
 
 function severityRank(s: GapSignal["severity"]): number {
   return s === "high" ? 2 : s === "medium" ? 1 : 0;
+}
+
+/** 把任意 meta 值归一化为合法 severity，缺省/非法值落 medium */
+function normalizeSeverity(v: unknown): GapSignal["severity"] {
+  return v === "high" || v === "low" ? v : "medium";
 }

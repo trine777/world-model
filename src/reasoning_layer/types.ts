@@ -6,7 +6,7 @@
 // --- Gap Detection 输出 ---
 
 export interface GapSignal {
-  type: "output_no_consumer" | "input_no_producer" | "domain_blank" | "isolated_node";
+  type: "output_no_consumer" | "input_no_producer" | "domain_blank" | "isolated_node" | "gap_candidate";
   node_id?: string;
   domain?: string;
   field?: string;

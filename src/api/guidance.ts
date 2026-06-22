@@ -173,6 +173,27 @@ export class GuidanceTranslator {
           });
           break;
         }
+
+        case "gap_candidate": {
+          const priority: ActionPriority =
+            gap.severity === "high" ? "critical" :
+            gap.severity === "low" ? "optional" :
+            "recommended";
+          items.push({
+            priority,
+            title: `处理标记的缺口：${nodeName}`,
+            reason: gap.description,
+            action: {
+              type: "refactor",
+              payload: {
+                node_id: gap.node_id!,
+                domain,
+              },
+            },
+            source: "gap",
+          });
+          break;
+        }
       }
     }
 
