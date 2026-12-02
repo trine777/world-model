@@ -1,9 +1,19 @@
 export type LlmPriority = "behavior" | "reasoning" | "emergence";
 
+export interface LlmImage {
+  mime: string;
+  /** base64（不含 data: 前缀） */
+  data: string;
+}
+
 export interface LlmRequest {
   priority: LlmPriority;
   prompt: string;
   timeout_ms?: number;
+  /** 多模态图片（OpenAI 兼容的 image_url 格式） */
+  images?: LlmImage[];
+  /** 部分模型支持（如 DeepSeek Flash）· 降低思考 token 消耗 */
+  reasoning_effort?: "low" | "medium" | "high";
 }
 
 export interface LlmResponse {

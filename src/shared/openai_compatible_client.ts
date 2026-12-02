@@ -43,14 +43,24 @@ export class OpenAICompatibleClient implements LlmClient {
 
   async complete(request: LlmRequest): Promise<LlmResponse> {
     const url = resolveChatCompletionsUrl(this.baseUrl);
+    const userContent = request.images?.length
+      ? [
+          { type: "text", text: request.prompt },
+          ...request.images.map((img) => ({
+            type: "image_url",
+            image_url: { url: `data:${img.mime};base64,${img.data}` },
+          })),
+        ]
+      : request.prompt;
     const body: Record<string, unknown> = {
       model: this.model,
       messages: [
         { role: "system", content: this.systemPrompt },
-        { role: "user", content: request.prompt },
+        { role: "user", content: userContent },
       ],
     };
     if (this.maxTokens !== undefined) body.max_tokens = this.maxTokens;
+    if (request.reasoning_effort) body.reasoning_effort = request.reasoning_effort;
 
     const controller = new AbortController();
     const timeout = request.timeout_ms ?? 30000;

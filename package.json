@@ -7,6 +7,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "npx tsx src/main.ts",
     "llm:check": "tsx scripts/check_llm.ts",
+    "world:image": "tsx scripts/image_world.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
