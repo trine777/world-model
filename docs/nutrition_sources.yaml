@@ -1,0 +1,100 @@
+# 营养算法 · 源文件登记表
+# 说明：这些是用户提供的原始文件，默认是 evidence，不是 approved authority。
+# 权威源规则：每个对象只能有一个 approved 的 authoritative_uri。
+world: nutrition_algorithm
+generated_at: 2026-12-02T17:15:00+08:00
+policy:
+  evidence: "原始证据；运行时不可直接读取"
+  candidate: "已抽取/规范化，但未经审批"
+  approved: "唯一可用于生产的权威版本"
+  superseded: "已被替代，仅保留追溯"
+  rule: "authoritative_uri + version + content_hash + owner + approved_by"
+sources:
+  - id: src_total_data
+    path: /Users/trine/营养算法/全量数据_分模块.xlsx
+    sha256: 8c5fc4b68797ca3daed6f9861a131e96702e80a115b4216d05c7680b567c3309
+    bytes: 8647263
+    mime: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+    role: data_snapshot
+    status: evidence
+    authority: frozen_snapshot
+    authoritative_for: []
+    derived_nodes: [data_total, data_nrs, data_diet, data_energy]
+    note: "5,190 条 × 818 列；上游权威源应为业务数据库/ETL；无上游时冻结为 2026-11-26 快照"
+  - id: src_recipe_map
+    path: /Users/trine/营养算法/食谱类型+膳食模式+消息模板关系表 v2.0 A 20260203.xlsx
+    sha256: 9e16b41864848d09b923465b699ae3f05271a793ad5550f11ac9aee912e3160d
+    bytes: 16320
+    mime: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+    role: config_source
+    status: candidate
+    authority: none
+    authoritative_for: []
+    derived_nodes: [data_recipe_map, r_recipe_map]
+    note: "146 行、13 个合并区、142 行能耗区间为空；需规范化为 configs/recipe-map.yaml 后才可执行"
+  - id: src_relation_analysis
+    path: /Users/trine/营养算法/数据关系结构分析.html
+    sha256: 03a6ecd431a76c491c9a2b573af31e7b75e704d87e29b35a5f1c2da1ab79c4f7
+    bytes: 23088
+    mime: text/html
+    role: analysis
+    status: evidence
+    authority: none
+    authoritative_for: []
+    derived_nodes: [data_total, data_nrs, data_diet, data_energy]
+    note: "分析材料，不是规则源；字段规模/模块统计可作为交叉核对"
+  - id: src_plan_corrected
+    path: /Users/trine/营养算法/营养算法技术方案（修正版）.html
+    sha256: 78715ebc81e090a981b6ac99c06a19777bff4418b27e53c17bb674de8eab9fc7
+    bytes: 3243462
+    mime: text/html
+    role: spec_draft
+    status: candidate
+    authority: none
+    authoritative_for: []
+    derived_nodes: [mod_nrs, mod_diet, mod_food, r_diet_rules, r_energy_ibw, r_macro]
+    note: "目前最完整的规格草稿，但自身标注'待业务规则核对'；应拆成 specs/*.md 并审批"
+  - id: src_plan_draft
+    path: /Users/trine/营养算法/技术方案.md
+    sha256: 2ec194e02c87e6a525ded840c24ad76c8455379bef46de10f719c066da65b29b
+    bytes: 53208
+    mime: text/markdown
+    role: spec_superseded
+    status: superseded
+    authority: none
+    authoritative_for: []
+    derived_nodes: [mod_nrs, r_activity, r_nrs_total]
+    note: "旧草稿；NRS 活动状态加分与图不符，已被修正版取代"
+  - id: src_review
+    path: /Users/trine/营养算法/技术方案可用性评审简版.html
+    sha256: 5903bd4e9d3307852b415a9b55d86b541a44cb2afb30dd92747c641b0995da95
+    bytes: 8536
+    mime: text/html
+    role: review
+    status: evidence
+    authority: none
+    authoritative_for: []
+    derived_nodes: [mod_nrs, mod_diet, mod_food, sig_labels, sig_missing]
+    note: "评审结论：不可直接进入开发；应转为 decisions/ADR-*.md 或 reviews/"
+  - id: src_nrs_image
+    path: /Users/trine/.dsh/attachments/v1/objects/50/507a1a0ed5e63f320c0690439d4c9d6d139ed858df5091c85d663a79e5509e7e
+    sha256: 507a1a0ed5e63f320c0690439d4c9d6d139ed858df5091c85d663a79e5509e7e
+    bytes: 54699
+    mime: image/png
+    role: rule_evidence
+    status: evidence
+    authority: none
+    authoritative_for: []
+    derived_nodes: [img_nrs, r_nrs_bmi, r_nrs_appetite, r_nrs_weightloss, r_nrs_disease]
+    note: "NRS2002 规则截图；需转写为 specs/nrs.md 并经临床审批"
+  - id: src_food_image
+    path: /Users/trine/.dsh/attachments/v1/objects/e5/e57a153d0aca36550ac59042b97b0091028f6050b4a0b22a17662a8f66f4f5a6
+    sha256: e57a153d0aca36550ac59042b97b0091028f6050b4a0b22a17662a8f66f4f5a6
+    bytes: 288648
+    mime: image/webp
+    role: rule_evidence
+    status: evidence
+    authority: none
+    authoritative_for: []
+    derived_nodes: [img_food, r_energy_ibw, r_exchange, r_meal_split]
+    note: "主副食分配规则截图；需转写为 specs/energy.md 与 exchange.md"

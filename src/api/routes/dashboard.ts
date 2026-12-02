@@ -154,6 +154,7 @@ export function dashboardRoutes(manager: WorldManager): Hono {
       next_iteration: guidance.next_iteration,
       node_count: snapshot.nodes.length,
       edge_count: snapshot.edges.length,
+      source_count: snapshot.nodes.filter((n) => n.id.startsWith("src_")).length,
     });
   });
 

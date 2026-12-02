@@ -42,7 +42,7 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
   button:hover { background: #24304a; }
   #status-dot { font-size: 12px; color: #555; white-space: nowrap; }
   .kpis {
-    display: grid; grid-template-columns: repeat(5, minmax(110px, 1fr));
+    display: grid; grid-template-columns: repeat(6, minmax(100px, 1fr));
     gap: 10px; padding: 10px 18px 0; height: 88px;
   }
   .kpi {
@@ -125,6 +125,7 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
   .scroll::-webkit-scrollbar-thumb { background: #333a4a; border-radius: 3px; }
   @media (max-width: 1180px) {
     body { overflow: auto; }
+    .kpis { grid-template-columns: repeat(3, 1fr); height: auto; }
     .grid { grid-template-columns: 1fr 1fr; grid-template-rows: auto; height: auto; }
     .graph { grid-column: 1 / -1; height: 420px; }
     .risks { grid-column: 1 / -1; grid-row: auto; height: 300px; }
@@ -151,6 +152,7 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
   <div class="kpi"><div class="v" id="kpi-warn" style="color:var(--orange)">--</div><div class="l">Warnings</div></div>
   <div class="kpi"><div class="v" id="kpi-nodes">--</div><div class="l">Nodes</div></div>
   <div class="kpi"><div class="v" id="kpi-edges">--</div><div class="l">Edges</div></div>
+  <div class="kpi"><div class="v" id="kpi-sources">--</div><div class="l">Source docs</div></div>
 </div>
 
 <main class="grid">
@@ -642,6 +644,7 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
     document.getElementById('kpi-warn').textContent = stats.warn;
     document.getElementById('kpi-nodes').textContent = (data && data.node_count) || 0;
     document.getElementById('kpi-edges').textContent = (data && data.edge_count) || 0;
+    document.getElementById('kpi-sources').textContent = (data && data.source_count) || 0;
     document.getElementById('risk-tag').textContent = stats.critical + ' critical · ' + stats.warn + ' warn';
 
     var items = ((data && data.signals && data.signals.items) || []).filter(function(s) { return s.severity === 'critical'; }).slice(0, 8);
