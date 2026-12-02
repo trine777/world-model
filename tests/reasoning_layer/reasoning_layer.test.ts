@@ -304,6 +304,15 @@ describe("ReasoningEngine", () => {
     expect(cached!.domain).toBe(DOMAIN);
   });
 
+  it("RSN-013: invalidates cache when graph revision changes", async () => {
+    graph.addNode(makeStructure("s1"));
+    await engine.run(DOMAIN);
+    expect(engine.getCachedReport(DOMAIN)).toBeDefined();
+
+    graph.addNode(makeStructure("s2"));
+    expect(engine.getCachedReport(DOMAIN)).toBeUndefined();
+  });
+
   it("runs with module filter", async () => {
     graph.addNode(makeStructure("s1"));
     const report = await engine.run(DOMAIN, ["gap"]);

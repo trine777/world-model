@@ -24,6 +24,16 @@ export class WorldGraph {
   private readonly outAdj = new Map<string, Set<string>>();
   private readonly inAdj = new Map<string, Set<string>>();
   private readonly graphOpLog?: GraphOpLog;
+  private _revision = 0;
+
+  /** 图状态版本号：任何节点/边写入都会 +1（用于推理缓存失效） */
+  get revision(): number {
+    return this._revision;
+  }
+
+  private touch(): void {
+    this._revision++;
+  }
 
   constructor(options: WorldGraphOptions = {}) {
     this.graphOpLog = options.graphOpLog;
@@ -43,6 +53,7 @@ export class WorldGraph {
     this.nodes.set(nodeWithDefaults.id, structuredClone(nodeWithDefaults));
     this.outAdj.set(nodeWithDefaults.id, new Set());
     this.inAdj.set(nodeWithDefaults.id, new Set());
+    this.touch();
     this.graphOpLog?.append({
       domain: nodeWithDefaults.domain,
       operation: "add_node",
@@ -78,6 +89,7 @@ export class WorldGraph {
     }
 
     this.nodes.set(id, updated);
+    this.touch();
     this.graphOpLog?.append({
       domain: updated.domain,
       operation: "update_node",
@@ -143,6 +155,7 @@ export class WorldGraph {
     this.edges.set(edge.id, structuredClone(edge));
     this.outAdj.get(edge.from_node_id)?.add(edge.id);
     this.inAdj.get(edge.to_node_id)?.add(edge.id);
+    this.touch();
     this.graphOpLog?.append({
       domain: edge.domain,
       operation: "add_edge",
@@ -157,6 +170,7 @@ export class WorldGraph {
     this.edges.delete(id);
     this.outAdj.get(edge.from_node_id)?.delete(id);
     this.inAdj.get(edge.to_node_id)?.delete(id);
+    this.touch();
     this.graphOpLog?.append({
       domain: edge.domain,
       operation: "remove_edge",

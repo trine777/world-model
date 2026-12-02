@@ -51,6 +51,7 @@ export class GraphOpLog {
   private readonly entries: GraphOpEntry[] = [];
   private readonly maxEntries: number;
   private idCounter = 0;
+  private suspendDepth = 0;
 
   constructor(maxEntries = 10_000) {
     this.maxEntries = maxEntries;
@@ -63,11 +64,38 @@ export class GraphOpLog {
       id: `gop-${++this.idCounter}`,
       ts: Date.now(),
     };
+    // restore 期间不要记录/持久化“从 DB 读出来的历史操作”，否则每次重启都会翻倍
+    if (this.suspendDepth > 0) return structuredClone(full);
     this.entries.push(structuredClone(full));
     if (this.entries.length > this.maxEntries) {
       this.entries.splice(0, this.entries.length - this.maxEntries);
     }
     return structuredClone(full);
+  }
+
+  /** 暂停 append 记录（用于从 DB 恢复图时不产生重复历史） */
+  suspend(): void {
+    this.suspendDepth++;
+  }
+
+  resume(): void {
+    if (this.suspendDepth > 0) this.suspendDepth--;
+  }
+
+  isSuspended(): boolean {
+    return this.suspendDepth > 0;
+  }
+
+  /** 从持久化层恢复历史（append-only，调用方保证顺序） */
+  load(entries: GraphOpEntry[]): void {
+    this.entries.length = 0;
+    const slice = entries.slice(-this.maxEntries);
+    for (const e of slice) this.entries.push(structuredClone(e));
+    this.idCounter = 0;
+    for (const e of slice) {
+      const m = /^gop-(\d+)$/.exec(e.id);
+      if (m) this.idCounter = Math.max(this.idCounter, parseInt(m[1], 10));
+    }
   }
 
   /** 按过滤条件查询（支持时间窗口 + 操作类型 + caller） */

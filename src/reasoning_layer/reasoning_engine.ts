@@ -36,8 +36,8 @@ export class ReasoningEngine {
   private readonly graph: WorldGraph;
   private readonly stats: StatisticsCollector;
 
-  // Cache last report per domain
-  private cache = new Map<string, ReasoningReport>();
+  // Cache last report per domain + graph revision at compute time
+  private cache = new Map<string, { report: ReasoningReport; revision: number }>();
 
   constructor(options: ReasoningEngineOptions) {
     this.graph = options.graph;
@@ -96,7 +96,7 @@ export class ReasoningEngine {
       summary_signals: summarySignals,
     };
 
-    this.cache.set(domain, report);
+    this.cache.set(domain, { report, revision: this.graph.revision });
     return report;
   }
 
@@ -110,7 +110,7 @@ export class ReasoningEngine {
       this.graph, domain, this.stats
     );
 
-    const cached = this.cache.get(domain);
+    const cached = this.getCachedReport(domain);
     const emergentSkills = cached?.emergent_skills ?? [];
 
     const summarySignals = this.computeSummarySignals(
@@ -127,12 +127,19 @@ export class ReasoningEngine {
       summary_signals: summarySignals,
     };
 
-    this.cache.set(domain, report);
+    this.cache.set(domain, { report, revision: this.graph.revision });
     return report;
   }
 
   getCachedReport(domain: string): ReasoningReport | undefined {
-    return this.cache.get(domain);
+    const entry = this.cache.get(domain);
+    if (!entry) return undefined;
+    if (entry.revision !== this.graph.revision) {
+      // 图已经变了，缓存报告不再可信
+      this.cache.delete(domain);
+      return undefined;
+    }
+    return entry.report;
   }
 
   // RSN-012: summary_signals 计算

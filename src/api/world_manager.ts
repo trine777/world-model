@@ -67,7 +67,30 @@ export class WorldManager {
       throw new Error(`World '${domain}' already exists`);
     }
 
+    const sqlite = this.sqlite;
     const graphOpLog = new GraphOpLog();
+
+    // GraphOpLog 持久化：有 SQLite 时每条 append 同步写入 graph_ops
+    if (sqlite) {
+      const sqlRef = sqlite;
+      const origAppend = graphOpLog.append.bind(graphOpLog);
+      graphOpLog.append = (entry) => {
+        const full = origAppend(entry);
+        if (!graphOpLog.isSuspended()) {
+          try {
+            sqlRef.saveGraphOp(full);
+          } catch (err) {
+            this.logger?.warn("graph_op_persist_error", {
+              domain,
+              op_id: full.id,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          }
+        }
+        return full;
+      };
+    }
+
     const graph = new WorldGraph({ graphOpLog });
     const stats = new StatisticsCollector();
     const eventLog = new InMemoryEventLog();
@@ -111,7 +134,6 @@ export class WorldManager {
 
     const performanceMonitor = new PerformanceMonitor();
     const log = this.logger;
-    const sqlite = this.sqlite;
 
     // DLQ 持久化：拦截 enqueue 同步到 SQLite
     if (sqlite) {
@@ -225,9 +247,21 @@ export class WorldManager {
     };
 
     this.worlds.set(domain, instance);
+    if (sqlite) {
+      try {
+        sqlite.saveWorldMeta(domain, meta);
+      } catch (err) {
+        log?.warn("world_meta_persist_error", {
+          domain,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
 
     // SQLite 启动恢复：如果有该 domain 的快照数据，恢复到 graph
     if (sqlite) {
+      // 恢复过程不产生/不持久化新的 graph_ops，否则每次重启都会翻倍
+      graphOpLog.suspend();
       try {
         const nodes = sqlite.getNodesByDomain(domain);
         if (nodes.length > 0) {
@@ -240,7 +274,29 @@ export class WorldManager {
           }
           log?.info("sqlite_restore_ok", { domain, nodes: nodes.length, edges: edges.length });
         }
-        // 恢复意图注入
+      } catch (err) {
+        log?.warn("sqlite_restore_error", {
+          domain,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      } finally {
+        graphOpLog.resume();
+      }
+
+      // 恢复历史 GraphOpLog（append-only 审计）
+      try {
+        const ops = sqlite.getGraphOpsByDomain(domain, 10_000);
+        if (ops.length > 0) graphOpLog.load(ops);
+        log?.info("graph_op_restore_ok", { domain, ops: ops.length });
+      } catch (err) {
+        log?.warn("graph_op_restore_error", {
+          domain,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+
+      // 恢复意图注入
+      try {
         const injections = sqlite.getInjectedIntentsByDomain(domain);
         for (const inj of injections) {
           if (inj.status === "active" && (inj.expires_at === 0 || inj.expires_at > Date.now())) {
@@ -256,7 +312,7 @@ export class WorldManager {
           }
         }
       } catch (err) {
-        log?.warn("sqlite_restore_error", {
+        log?.warn("intent_restore_error", {
           domain,
           error: err instanceof Error ? err.message : String(err),
         });
@@ -306,8 +362,9 @@ export class WorldManager {
             continue;
           }
 
-          // 创建世界实例（create方法会自动从数据库恢复节点和边）
-          this.create(domain, {});
+          // 创建世界实例（create 会自动恢复 meta + 节点 + 边 + graph_ops）
+          const meta = this.sqlite.getWorldMeta(domain) ?? {};
+          this.create(domain, meta);
           restored++;
           this.logger?.info("world_restored", { domain });
         } catch (err) {
