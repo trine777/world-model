@@ -6,6 +6,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+export type LlmProvider = "kimi" | "anthropic" | "openai" | "dashscope" | "none";
+
 export interface AppConfig {
   anthropic: {
     apiKey: string;
@@ -13,11 +15,17 @@ export interface AppConfig {
     model: string;
   };
   llm: {
-    provider: "kimi" | "anthropic" | "none";
+    provider: LlmProvider;
     apiKey: string;
     baseUrl: string;
     model: string;
   };
+}
+
+const LLM_PROVIDERS: LlmProvider[] = ["kimi", "anthropic", "openai", "dashscope", "none"];
+
+export function parseLlmProvider(raw: string | undefined): LlmProvider {
+  return LLM_PROVIDERS.includes(raw as LlmProvider) ? (raw as LlmProvider) : "none";
 }
 
 let cached: AppConfig | null = null;
@@ -44,7 +52,7 @@ export function loadConfig(envPath?: string): AppConfig {
     // .env not found — rely on process.env
   }
 
-  const provider = (process.env.LLM_PROVIDER ?? "none") as AppConfig["llm"]["provider"];
+  const provider = parseLlmProvider(process.env.LLM_PROVIDER);
 
   cached = {
     anthropic: {

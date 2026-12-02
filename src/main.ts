@@ -10,7 +10,7 @@ import { mcpRoutes } from "./api/routes/mcp.js";
 import { Logger } from "./shared/logger.js";
 import { loadConfig } from "./shared/config.js";
 import { AnthropicClient } from "./shared/anthropic_client.js";
-import { KimiClient } from "./shared/kimi_client.js";
+import { OpenAICompatibleClient } from "./shared/openai_compatible_client.js";
 import { LLMService } from "./shared/llm_service.js";
 import type { LlmClient } from "./shared/llm_service.js";
 import { SqliteStore } from "./persistence/sqlite_store.js";
@@ -22,12 +22,17 @@ const logger = new Logger({ level: "debug" });
 let llmService: LLMService | undefined;
 const { llm } = config;
 
-if (llm.provider !== "none" && llm.apiKey) {
+if (llm.provider !== "none" && (llm.provider === "anthropic" ? config.anthropic.apiKey : llm.apiKey)) {
   let client: LlmClient;
-  if (llm.provider === "kimi") {
-    client = new KimiClient({ apiKey: llm.apiKey, baseUrl: llm.baseUrl, model: llm.model });
-  } else {
+  if (llm.provider === "anthropic") {
     client = new AnthropicClient(config.anthropic);
+  } else {
+    // kimi / openai / dashscope 均走 OpenAI 兼容 Chat Completions
+    client = new OpenAICompatibleClient({
+      apiKey: llm.apiKey,
+      baseUrl: llm.baseUrl,
+      model: llm.model,
+    });
   }
   llmService = new LLMService(client);
   logger.info("llm_service_enabled", { provider: llm.provider, model: llm.model });
