@@ -112,7 +112,8 @@ export class BoxTrace {
 
   private async resolveBoxId(): Promise<string> {
     if (this.boxId) return this.boxId;
-    this.boxId = await resolveBoxId(this.client!, this.boxKey);
-    return this.boxId;
+    const id = await resolveBoxId(this.client!, this.boxKey);
+    this.boxId = id;
+    return id;
   }
 }

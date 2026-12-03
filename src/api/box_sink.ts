@@ -80,6 +80,16 @@ function contentTypeOf(format: string): string {
   }
 }
 
+/** 按 key 解析 box id（sink 与 trace 共用） */
+export async function resolveBoxId(client: BoxClient, boxKey: string): Promise<string> {
+  const box = await client.callTool("box_get_box_by_key", { key: boxKey });
+  const id = box?.id ?? box?.box?.id;
+  if (typeof id !== "string" || id.length === 0) {
+    throw new Error(`box '${boxKey}' not found (create it with box_create_box first)`);
+  }
+  return id;
+}
+
 export class BoxSink {
   private readonly client?: BoxClient;
   private readonly boxKey: string;
@@ -190,12 +200,7 @@ export class BoxSink {
 
   private async resolveBoxId(): Promise<string> {
     if (this.boxId) return this.boxId;
-    const box = await this.client!.callTool("box_get_box_by_key", { key: this.boxKey });
-    const id = box?.id ?? box?.box?.id;
-    if (typeof id !== "string" || id.length === 0) {
-      throw new Error(`box '${this.boxKey}' not found (create it with box_create_box first)`);
-    }
-    this.boxId = id;
-    return id;
+    this.boxId = await resolveBoxId(this.client!, this.boxKey);
+    return this.boxId;
   }
 }
