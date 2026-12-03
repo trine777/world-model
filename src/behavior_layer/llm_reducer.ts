@@ -63,7 +63,9 @@ export class BehaviorLlmReducer {
         event_id: event.id,
         domain: event.domain,
         behavior_type: item.behavior_type,
-        target_objects: item.target_objects ?? [],
+        target_objects: Array.isArray(item.target_objects)
+          ? item.target_objects.filter((t): t is string => typeof t === "string")
+          : [],
         payload: item.payload_summary ?? event.payload,
         interpretation_path: "llm" as const,
         timestamp: event.timestamp,
@@ -87,19 +89,63 @@ export class BehaviorLlmReducer {
 
 function buildPrompt(event: ExecutionEvent): string {
   return JSON.stringify({
-    instruction: "reduce execution event to behavior items",
-    event
+    instruction: "你是 WindborneOS 世界模型的行为归约器。把 event 归约为 1-N 条行为记录。",
+    output_format: {
+      type: "array",
+      item: {
+        behavior_type: ["interpret", "plan", "generate", "act", "evaluate", "remember"],
+        target_objects: ["node id"],
+        payload_summary: {},
+        confidence: "number in [0,1]",
+      },
+    },
+    constraints: [
+      "只输出 JSON 数组，不要 Markdown 代码块，不要解释。",
+      "无法确定时返回一条 remember，且 confidence < 0.7（表示降级）。",
+    ],
+    event,
   });
 }
 
-function parseItems(content: string): LlmBehaviorItem[] {
+const BEHAVIOR_TYPES = new Set<BehaviorType>([
+  "interpret", "plan", "generate", "act", "evaluate", "remember",
+]);
+
+function extractJson(content: string): unknown {
+  const trimmed = content.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = (fenced ? fenced[1] : trimmed).trim();
   try {
-    const parsed = JSON.parse(content) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isItem);
+    return JSON.parse(candidate);
   } catch {
-    return [];
+    // 容错：模型偶尔在 JSON 前后加一句话，截取第一个 [ ... ] 或 { ... }
+    const start = candidate.search(/[[{]/);
+    const end = Math.max(candidate.lastIndexOf("]"), candidate.lastIndexOf("}"));
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(candidate.slice(start, end + 1));
+      } catch {
+        return undefined;
+      }
+    }
+    return undefined;
   }
+}
+
+function parseItems(content: string): LlmBehaviorItem[] {
+  const parsed = extractJson(content);
+  let candidates: unknown[] = [];
+
+  if (Array.isArray(parsed)) {
+    candidates = parsed;
+  } else if (parsed && typeof parsed === "object") {
+    const obj = parsed as Record<string, unknown>;
+    if (Array.isArray(obj.items)) candidates = obj.items;
+    else if (Array.isArray(obj.behaviors)) candidates = obj.behaviors;
+    else candidates = [parsed];
+  }
+
+  return candidates.filter(isItem);
 }
 
 function isItem(v: unknown): v is LlmBehaviorItem {
@@ -107,6 +153,7 @@ function isItem(v: unknown): v is LlmBehaviorItem {
   const x = v as Record<string, unknown>;
   return (
     typeof x.behavior_type === "string" &&
+    BEHAVIOR_TYPES.has(x.behavior_type as BehaviorType) &&
     typeof x.confidence === "number" &&
     x.confidence >= 0 &&
     x.confidence <= 1

@@ -6,6 +6,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "npx tsx src/main.ts",
+    "llm:check": "tsx scripts/check_llm.ts",
+    "world:image": "tsx scripts/image_world.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
@@ -19,11 +21,11 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.19.9",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "better-sqlite3": "^12.6.2",
-    "hono": "^4.12.2",
+    "hono": "^4.13.23",
     "hono-rate-limiter": "^0.5.3",
     "tsx": "^4.21.0",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   }
 }

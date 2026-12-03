@@ -283,7 +283,19 @@ export const RegisterItemSchema = z.object({
   structure_type: z.string().optional(),
   artifact_type: z.string().optional(),
   content_ref: z.string().optional(),
+  // RSN-019: register → box 自动落盘的内联载荷。
+  // content 优先于 content_base64，二者都优先于 content_ref(file://)。
+  content: z.string().optional(),
+  content_base64: z.string().optional(),
+  format: z.string().optional(),
   schema: z.record(z.string(), z.unknown()).optional(),
+  // RSN-017 (A4): 器官钉 / 行械钉的标准 IO 形态。注册时与 inputs/outputs
+  // 等价看待并落进 schema.inputs / schema.outputs，避免导入管线把类型丢掉
+  // 导致组合推理拿不到任何匹配信号。
+  io_signature: z.object({
+    inputs: z.record(z.string(), z.string()).optional(),
+    outputs: z.record(z.string(), z.string()).optional(),
+  }).optional(),
   children: z.array(z.object({
     child_id: z.string().min(1),
     relation: z.string().min(1),

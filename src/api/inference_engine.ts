@@ -15,6 +15,48 @@ export interface InferenceResult {
   warnings: string[];
 }
 
+// ── IO schema normalization ─────────────────────────────────
+
+/**
+ * RSN-017 (A4): 把三种 IO 写法归一成 schema.inputs / schema.outputs。
+ *   1. schema.io_signature.{inputs,outputs}（NailForge 原始形态）
+ *   2. item.io_signature.{inputs,outputs}（注册请求顶层）
+ *   3. item.inputs / item.outputs（[{name,type}]）
+ * 优先级：显式 schema.inputs > item.io_signature > item.inputs。
+ * 任何一层都不覆盖已经存在的 schema.inputs/outputs。
+ */
+function buildStructureSchema(item: RegisterItem): Record<string, any> {
+  const schema: Record<string, any> = { ...(item.schema ?? {}) };
+
+  const nested = item.schema?.io_signature as
+    | { inputs?: Record<string, string>; outputs?: Record<string, string> }
+    | undefined;
+  const sigInputs = item.io_signature?.inputs ?? nested?.inputs;
+  const sigOutputs = item.io_signature?.outputs ?? nested?.outputs;
+
+  if (sigInputs && !schema.inputs && !schema.input) schema.inputs = { ...sigInputs };
+  if (sigOutputs && !schema.outputs && !schema.output) schema.outputs = { ...sigOutputs };
+
+  if (item.inputs?.length) {
+    schema.inputs = Object.fromEntries(item.inputs.map((io) => [io.name, io.type]));
+  }
+  if (item.outputs?.length) {
+    schema.outputs = Object.fromEntries(item.outputs.map((io) => [io.name, io.type]));
+  }
+  return schema;
+}
+
+/** 器官/钉子类节点：这些类型没有 IO 签名就说明导入丢信息了 */
+const IO_BEARING_STRUCTURE_TYPE = /(organ|nail)/;
+
+function hasIOSchema(schema: Record<string, any>): boolean {
+  const inputs = schema.inputs ?? schema.input;
+  const outputs = schema.outputs ?? schema.output;
+  const nonEmpty = (v: unknown) =>
+    !!v && typeof v === "object" && Object.keys(v as object).length > 0;
+  return nonEmpty(inputs) || nonEmpty(outputs);
+}
+
 // ── Node Type Inference ──────────────────────────────────────
 
 function inferNodeType(item: RegisterItem): NodeType {
@@ -44,6 +86,9 @@ export function inferWorld(
   const nodes: AnyWorldNode[] = [];
   const edges: WorldEdge[] = [];
   const itemIds = new Set(items.map((i) => i.id));
+  // RSN-017 (A4): 聚合记录"声明为器官/钉子但没有 IO 签名"的节点，
+  // 结束时给一条汇总 warning，避免 93 条重复噪音。
+  const ioLessNodes: string[] = [];
   let edgeSeq = 0;
 
   function nextEdgeId(relation: string): string {
@@ -75,17 +120,15 @@ export function inferWorld(
 
     switch (type) {
       case "structure": {
-        const ioSchema: Record<string, any> = { ...(item.schema ?? {}) };
-        if (item.inputs?.length) {
-          ioSchema.inputs = Object.fromEntries(item.inputs.map((io) => [io.name, io.type]));
-        }
-        if (item.outputs?.length) {
-          ioSchema.outputs = Object.fromEntries(item.outputs.map((io) => [io.name, io.type]));
+        const structureType = item.structure_type ?? "generic";
+        const ioSchema = buildStructureSchema(item);
+        if (IO_BEARING_STRUCTURE_TYPE.test(structureType) && !hasIOSchema(ioSchema)) {
+          ioLessNodes.push(item.id);
         }
         nodes.push({
           ...base,
           type: "structure",
-          structure_type: item.structure_type ?? "generic",
+          structure_type: structureType,
           schema: ioSchema,
         } as AnyWorldNode);
         break;
@@ -252,6 +295,16 @@ export function inferWorld(
         }
       }
     }
+  }
+
+  // RSN-017 (A4): 一条汇总告警，而不是逐节点刷屏。
+  if (ioLessNodes.length > 0) {
+    const sample = ioLessNodes.slice(0, 5).join(", ");
+    const more = ioLessNodes.length > 5 ? ` 等 ${ioLessNodes.length} 个` : "";
+    warnings.push(
+      `${ioLessNodes.length} 个器官/钉子类节点缺 IO 签名（${sample}${more}）；` +
+      `组合推理无法为它们匹配上下游，请在注册时带上 inputs/outputs 或 io_signature`
+    );
   }
 
   return {

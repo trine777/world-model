@@ -5,6 +5,7 @@
 // ============================================================
 
 import type { WorldGraph } from "../object_layer/world_graph.js";
+import type { AnyWorldNode, SignalNode } from "../object_layer/nodes.js";
 import type {
   ReasoningReport,
   GapSignal,
@@ -12,13 +13,20 @@ import type {
   EvolutionCandidate,
   EmergentSkillSpec,
 } from "../reasoning_layer/types.js";
+import { resolveGapTarget } from "../reasoning_layer/target_resolution.js";
 
 // --- 输出类型 ---
 
 export type HealthLabel = "健康" | "需关注" | "有风险";
 export type ActionPriority = "critical" | "recommended" | "optional";
-export type ActionType = "add_node" | "add_edge" | "add_flow_step" | "connect" | "refactor";
-export type ActionSource = "gap" | "composition" | "evolution" | "emergence";
+export type ActionType = "add_node" | "add_edge" | "add_flow_step" | "connect" | "refactor" | "review";
+export type ActionSource = "gap" | "composition" | "evolution" | "emergence" | "signal";
+
+export interface SignalStats {
+  critical: number;
+  warn: number;
+  info: number;
+}
 
 export interface ProductionGuidance {
   domain: string;
@@ -54,6 +62,14 @@ export class GuidanceTranslator {
     const actions: ActionItem[] = [];
     const insights: string[] = [];
 
+    // 业务风险 signal 优先：它们描述的是拓扑看不见的语义缺口
+    const signals = graph
+      .queryNodes({ type: "signal", domain })
+      .filter((n: AnyWorldNode): n is SignalNode => n.type === "signal");
+    const signalStats = this.countSignals(signals);
+
+    actions.push(...this.translateSignals(signals, graph, domain));
+
     // 四个模块分别翻译
     actions.push(...this.translateGaps(report.gaps, graph, domain));
     actions.push(...this.translateComposition(report.composition_candidates, graph, domain));
@@ -68,10 +84,63 @@ export class GuidanceTranslator {
     };
     actions.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
 
-    const health = this.computeHealth(report, actions);
+    if (signalStats.critical > 0) {
+      insights.push(`${signalStats.critical} 条 critical signal：拓扑健康但业务风险未解决`);
+    }
+    if (signalStats.warn > 0) {
+      insights.push(`${signalStats.warn} 条 warning signal 需要人工确认`);
+    }
+
+    const health = this.computeHealth(report, actions, signalStats);
     const next_iteration = this.computeNextIteration(actions, insights);
 
     return { domain, health, actions, insights, next_iteration };
+  }
+
+  // --- Signal → ActionItem（人工复核，不自动改图）---
+
+  private translateSignals(
+    signals: SignalNode[],
+    graph: WorldGraph,
+    domain: string
+  ): ActionItem[] {
+    return signals.map((signal) => {
+      const priority: ActionPriority =
+        signal.severity === "critical" ? "critical" :
+        signal.severity === "warn" ? "recommended" :
+        "optional";
+      const subjectNames = signal.subject_node_ids
+        .map((id) => this.resolveNodeName(graph, id))
+        .filter(Boolean);
+      const impact = subjectNames.length > 0 ? `（影响：${subjectNames.join("、")}）` : "";
+
+      return {
+        priority,
+        title: `处理风险：${signal.name}`,
+        reason: `${signal.description}${impact} · signal=${signal.id} · severity=${signal.severity}`,
+        action: {
+          type: "review" as const,
+          payload: {
+            signal_id: signal.id,
+            severity: signal.severity,
+            signal_type: signal.signal_type,
+            subject_node_ids: signal.subject_node_ids,
+            domain,
+          },
+        },
+        source: "signal" as const,
+      };
+    });
+  }
+
+  private countSignals(signals: SignalNode[]): SignalStats {
+    const stats: SignalStats = { critical: 0, warn: 0, info: 0 };
+    for (const s of signals) {
+      if (s.severity === "critical") stats.critical++;
+      else if (s.severity === "warn") stats.warn++;
+      else stats.info++;
+    }
+    return stats;
   }
 
   // --- Gap → ActionItem ---
@@ -88,25 +157,46 @@ export class GuidanceTranslator {
 
       switch (gap.type) {
         case "output_no_consumer": {
-          const toNodeId = gap.suggested_targets?.[0] ?? "__TARGET_NODE__";
-          items.push({
-            priority: "critical",
-            title: `给 ${nodeName} 添加数据出口`,
-            reason: gap.description,
-            action: {
-              type: "add_edge",
-              payload: {
-                edges: [{
-                  id: `e_${gap.node_id}_to_${toNodeId}_produces`,
-                  from_node_id: gap.node_id!,
-                  to_node_id: toNodeId,
-                  relation: "produces",
-                  domain,
-                }],
+          // RSN-016 (A3): 解析真实目标；解析不出来就降级为 review，
+          // 不再伪造一条指向 "__TARGET_NODE__" 的边。
+          const resolution = resolveGapTarget(graph, domain, gap);
+          if (resolution.target) {
+            items.push({
+              priority: "critical",
+              title: `给 ${nodeName} 添加数据出口`,
+              reason: gap.description,
+              action: {
+                type: "add_edge",
+                payload: {
+                  edges: [{
+                    id: `e_${gap.node_id}_to_${resolution.target}_produces`,
+                    from_node_id: gap.node_id!,
+                    to_node_id: resolution.target,
+                    relation: "produces",
+                    domain,
+                  }],
+                  target_candidates: resolution.candidates,
+                },
               },
-            },
-            source: "gap",
-          });
+              source: "gap",
+            });
+          } else {
+            items.push({
+              priority: "recommended",
+              title: `为 ${nodeName} 指定数据出口`,
+              reason: `${gap.description}；图中未能解析出确定的消费者，需人工指定`,
+              action: {
+                type: "review",
+                payload: {
+                  gap_type: gap.type,
+                  node_id: gap.node_id!,
+                  domain,
+                  candidates: resolution.candidates,
+                },
+              },
+              source: "gap",
+            });
+          }
           break;
         }
 
@@ -114,25 +204,44 @@ export class GuidanceTranslator {
           // description 格式: Input "X" of flow "Y" has no producer
           const flowId = this.extractFlowId(gap.description);
           const flowName = this.resolveNodeName(graph, flowId);
-          const fromNodeId = gap.suggested_targets?.[0] ?? "__SOURCE_NODE__";
-          items.push({
-            priority: "critical",
-            title: `为 ${flowName} 的输入 ${nodeName} 找到数据源`,
-            reason: gap.description,
-            action: {
-              type: "add_edge",
-              payload: {
-                edges: [{
-                  id: `e_${fromNodeId}_to_${gap.node_id}_produces`,
-                  from_node_id: fromNodeId,
-                  to_node_id: gap.node_id!,
-                  relation: "produces",
-                  domain,
-                }],
+          const resolution = resolveGapTarget(graph, domain, gap);
+          if (resolution.target) {
+            items.push({
+              priority: "critical",
+              title: `为 ${flowName} 的输入 ${nodeName} 找到数据源`,
+              reason: gap.description,
+              action: {
+                type: "add_edge",
+                payload: {
+                  edges: [{
+                    id: `e_${resolution.target}_to_${gap.node_id}_produces`,
+                    from_node_id: resolution.target,
+                    to_node_id: gap.node_id!,
+                    relation: "produces",
+                    domain,
+                  }],
+                  source_candidates: resolution.candidates,
+                },
               },
-            },
-            source: "gap",
-          });
+              source: "gap",
+            });
+          } else {
+            items.push({
+              priority: "recommended",
+              title: `为 ${flowName} 的输入 ${nodeName} 指定数据源`,
+              reason: `${gap.description}；图中未能解析出确定的生产者，需人工指定`,
+              action: {
+                type: "review",
+                payload: {
+                  gap_type: gap.type,
+                  node_id: gap.node_id!,
+                  domain,
+                  candidates: resolution.candidates,
+                },
+              },
+              source: "gap",
+            });
+          }
           break;
         }
 
@@ -345,31 +454,49 @@ export class GuidanceTranslator {
 
   private computeHealth(
     report: ReasoningReport,
-    actions: ActionItem[]
+    actions: ActionItem[],
+    signalStats: SignalStats = { critical: 0, warn: 0, info: 0 }
   ): ProductionGuidance["health"] {
     const { completeness_signal, exploration_space, evolution_pressure } =
       report.summary_signals;
 
-    const score = Math.round(
+    const baseScore = Math.round(
       completeness_signal * 70 +
       (1 - exploration_space) * 20 +
       (1 - evolution_pressure) * 10
     );
 
+    // 业务 signal 必须影响健康分：拓扑连接再好，语义风险也不能被 100 分掩盖
+    const signalPenalty = Math.min(
+      70,
+      signalStats.critical * 10 + signalStats.warn * 4 + signalStats.info
+    );
+    const score = baseScore - signalPenalty;
     const clampedScore = Math.max(0, Math.min(100, score));
 
-    const label: HealthLabel =
+    let label: HealthLabel =
       clampedScore >= 80 ? "健康" :
       clampedScore >= 50 ? "需关注" :
       "有风险";
 
-    const criticalCount = actions.filter((a) => a.priority === "critical").length;
-    const recommendedCount = actions.filter((a) => a.priority === "recommended").length;
+    // 有 critical signal 时，不允许显示“健康”；3 条以上直接判“有风险”
+    if (signalStats.critical > 0 && label === "健康") label = "需关注";
+    if (signalStats.critical >= 3) label = "有风险";
+
+    // signal 已经单独统计，避免 summary 里重复计数
+    const criticalNonSignal = actions.filter(
+      (a) => a.priority === "critical" && a.source !== "signal"
+    ).length;
+    const recommendedNonSignal = actions.filter(
+      (a) => a.priority === "recommended" && a.source !== "signal"
+    ).length;
 
     const parts: string[] = [];
-    if (criticalCount > 0) parts.push(`${criticalCount} 个关键问题需要处理`);
-    if (recommendedCount > 0) parts.push(`${recommendedCount} 个建议改进`);
-    const summary = parts.length > 0 ? parts.join("，") : "架构状态良好，无待处理事项";
+    if (signalStats.critical > 0) parts.push(`${signalStats.critical} 条严重业务风险`);
+    if (signalStats.warn > 0) parts.push(`${signalStats.warn} 条警告`);
+    if (criticalNonSignal > 0) parts.push(`${criticalNonSignal} 个关键架构问题`);
+    if (recommendedNonSignal > 0) parts.push(`${recommendedNonSignal} 个建议改进`);
+    const summary = parts.length > 0 ? parts.join("；") : "架构状态良好，无待处理事项";
 
     return { score: clampedScore, label, summary };
   }
@@ -380,6 +507,12 @@ export class GuidanceTranslator {
     actions: ActionItem[],
     insights: string[]
   ): string | null {
+    const criticalSignals = actions.filter(
+      (a) => a.source === "signal" && a.priority === "critical"
+    );
+    if (criticalSignals.length > 0) {
+      return `优先处理 ${criticalSignals.length} 条严重业务风险（signal），再重新运行推理查看改善`;
+    }
     const critical = actions.filter((a) => a.priority === "critical");
     if (critical.length > 0) {
       return `优先处理 ${critical.length} 个关键问题，然后重新运行推理查看改善`;

@@ -96,6 +96,7 @@ export class GuidanceApplicator {
 
       // 3. Filter actions
       const eligible = guidance.actions.filter((a) => {
+        if (a.action.type === "review") return false; // signal 风险只能人工复核，不能自动改图
         if (PRIORITY_RANK[a.priority] > maxRank) return false;
         if (containsPlaceholder(a.action.payload)) return false;
         return true;
@@ -193,6 +194,9 @@ export class GuidanceApplicator {
       case "refactor":
         this.applyRefactor(action);
         break;
+      case "review":
+        // signal 风险需要人工复核；fallback 不应走到这里
+        return;
       default:
         throw new Error(`Unknown action type: ${action.action.type}`);
     }

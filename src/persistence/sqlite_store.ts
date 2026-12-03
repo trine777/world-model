@@ -10,6 +10,7 @@ import type { ExecutionEvent } from "../behavior_layer/types.js";
 import type { InjectedIntent } from "../intent/types.js";
 import type { Escalation } from "../human/escalation_store.js";
 import type { EventLogEntry } from "../event_system/event_log.js";
+import type { GraphOpEntry } from "../object_layer/graph_op_log.js";
 
 export interface SqliteStoreOptions {
   path?: string; // default ":memory:"
@@ -367,9 +368,70 @@ export class SqliteStore {
 
   // --- Utility ---
 
+  // --- World meta ---
+
+  saveWorldMeta(domain: string, meta: Record<string, unknown>): void {
+    const now = Date.now();
+    this.db.prepare(`
+      INSERT INTO world_meta (domain, meta, created_at, updated_at)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(domain) DO UPDATE SET meta = excluded.meta, updated_at = excluded.updated_at
+    `).run(domain, JSON.stringify(meta ?? {}), now, now);
+  }
+
+  getWorldMeta(domain: string): Record<string, unknown> | undefined {
+    const row = this.db.prepare("SELECT meta FROM world_meta WHERE domain = ?").get(domain) as any;
+    if (!row) return undefined;
+    try { return JSON.parse(row.meta); } catch { return {}; }
+  }
+
+  // --- GraphOpLog (append-only audit) ---
+
+  saveGraphOp(entry: GraphOpEntry): void {
+    this.db.prepare(`
+      INSERT OR REPLACE INTO graph_ops
+        (id, domain, ts, operation, target_id, before_json, after_json, caller_id, trace_id, meta_json)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      entry.id,
+      entry.domain,
+      entry.ts,
+      entry.operation,
+      entry.target_id,
+      entry.before === undefined ? null : JSON.stringify(entry.before),
+      entry.after === undefined ? null : JSON.stringify(entry.after),
+      entry.caller_id ?? null,
+      entry.trace_id ?? null,
+      entry.meta === undefined ? "{}" : JSON.stringify(entry.meta),
+    );
+  }
+
+  getGraphOpsByDomain(domain: string, limit = 10_000): GraphOpEntry[] {
+    // 取最近 limit 条，再按时间正序返回（append-only 日志可能超过 limit）
+    const rows = this.db.prepare(`
+      SELECT * FROM (
+        SELECT graph_ops.*, rowid AS _rowid
+        FROM graph_ops WHERE domain = ?
+        ORDER BY ts DESC, rowid DESC LIMIT ?
+      ) ORDER BY ts ASC, _rowid ASC
+    `).all(domain, limit) as any[];
+    return rows.map((r) => ({
+      id: r.id,
+      domain: r.domain,
+      ts: r.ts,
+      operation: r.operation,
+      target_id: r.target_id,
+      before: r.before_json ? JSON.parse(r.before_json) : undefined,
+      after: r.after_json ? JSON.parse(r.after_json) : undefined,
+      caller_id: r.caller_id ?? undefined,
+      trace_id: r.trace_id ?? undefined,
+      meta: r.meta_json ? JSON.parse(r.meta_json) : undefined,
+    }));
+  }
+
   getAllDomains(): string[] {
     const rows = this.db.prepare(
-      "SELECT DISTINCT domain FROM world_nodes ORDER BY domain"
+      "SELECT domain FROM world_meta UNION SELECT domain FROM world_nodes ORDER BY domain"
     ).all() as any[];
     return rows.map((r) => r.domain);
   }
@@ -389,6 +451,8 @@ export class SqliteStore {
       DELETE FROM graph_snapshots;
       DELETE FROM feedbacks;
       DELETE FROM dead_letter_queue;
+      DELETE FROM world_meta;
+      DELETE FROM graph_ops;
     `);
   }
 }
@@ -428,6 +492,28 @@ CREATE TABLE IF NOT EXISTS world_edges (
   data TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_edges_domain ON world_edges(domain);
+
+CREATE TABLE IF NOT EXISTS world_meta (
+  domain TEXT PRIMARY KEY,
+  meta TEXT NOT NULL DEFAULT '{}',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS graph_ops (
+  id TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  ts INTEGER NOT NULL,
+  operation TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  before_json TEXT,
+  after_json TEXT,
+  caller_id TEXT,
+  trace_id TEXT,
+  meta_json TEXT DEFAULT '{}',
+  PRIMARY KEY (domain, id)
+);
+CREATE INDEX IF NOT EXISTS idx_graph_ops_domain_ts ON graph_ops(domain, ts);
 
 CREATE TABLE IF NOT EXISTS execution_events (
   id TEXT PRIMARY KEY,

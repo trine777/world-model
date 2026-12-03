@@ -3,6 +3,11 @@
 // 001: 输出无消费者  002: 输入无生产者
 // 003: 领域空白检测  004: 孤立节点检测
 //
+// RSN-014 (A1): 终端节点豁免 + 按节点类型定级
+//   - action_nail / deliverable 等"末端动作/交付物"类型的输出交给图外的
+//     人或 artifact，不应判为 output_no_consumer。
+//   - 未声明输出签名的节点降为 low：图无法判断它到底有没有产出。
+//
 // 去重策略：每个检测阶段用 canonical key (gap_type + node_id)
 // 归并，避免多 pass 重复命中同一个 gap。
 // ============================================================
@@ -16,6 +21,20 @@ const SINK_STRUCTURE_TYPES = new Set([
   "api_endpoint_delete",
   "api_endpoint_void",
   "sink",
+]);
+
+/**
+ * RSN-014: 终端节点类型 — 流水线末端动作或交付物。
+ * 它们的产出以 artifact / 人类验收为交付对象，不是图内的数据流，
+ * 因此"produced but has no consumer"对它们不是缺陷。
+ *
+ * 覆盖 NailForge 的 action_nail（行械钉：末端动作），以及通用形态
+ * terminal / deliverable。世界可以用 meta.terminal=true/false 显式覆盖。
+ */
+const TERMINAL_STRUCTURE_TYPES = new Set([
+  "action_nail",
+  "terminal",
+  "deliverable",
 ]);
 
 /** 节点 schema 中标记为 sink 的输出不算 gap */
@@ -33,6 +52,37 @@ function isSinkOutput(node: AnyWorldNode): boolean {
     }
   }
   return false;
+}
+
+/**
+ * RSN-014: 节点是否为终端节点。
+ * 优先级：meta.terminal 显式声明 > structure_type 白名单。
+ * meta.terminal=false 可以给白名单类型"摘帽"（例如某个 action_nail
+ * 实际上是要被下游消费的数据节点）。
+ */
+function isTerminalNode(node: AnyWorldNode): boolean {
+  if (node.type !== "structure") return false;
+  const s = node as StructureNode;
+  if (s.meta?.terminal === false) return false;
+  if (s.meta?.terminal === true) return true;
+  return TERMINAL_STRUCTURE_TYPES.has(s.structure_type);
+}
+
+/** 节点是否声明了输出签名（有签名才谈得上"产出没人要"） */
+function hasDeclaredOutputs(node: AnyWorldNode): boolean {
+  if (node.type !== "structure") return false;
+  const s = node as StructureNode;
+  const outputs = s.schema?.outputs ?? s.schema?.output;
+  return !!outputs && typeof outputs === "object" && Object.keys(outputs).length > 0;
+}
+
+/**
+ * RSN-014: output_no_consumer 的定级。
+ * 声明过输出签名的节点 = 明确承诺了产出 → medium；
+ * 没有输出签名的节点 = 图无法证实它产出什么 → low（只当线索，不当缺陷）。
+ */
+function severityForOutputGap(node: AnyWorldNode): GapSignal["severity"] {
+  return hasDeclaredOutputs(node) ? "medium" : "low";
 }
 
 /** 检查节点是否应该被推理考虑（排除 deprecated 状态） */
@@ -133,6 +183,8 @@ export class GapDetection {
         if (!shouldConsiderNode(produced)) continue;
         // P2: skip sink-type nodes — their outputs don't need consumers
         if (isSinkOutput(produced)) continue;
+        // RSN-014: 终端节点（action_nail 等）的产出交给图外，不算断链
+        if (isTerminalNode(produced)) continue;
 
         if (!consumedInputs.has(produced.id)) {
           const consumers = graph.getNeighbors(produced.id, "out");
@@ -144,7 +196,7 @@ export class GapDetection {
               type: "output_no_consumer",
               node_id: produced.id,
               domain,
-              severity: "medium",
+              severity: severityForOutputGap(produced),
               description: `Node "${produced.id}" is produced but has no consumer`,
               ...(suggested_targets.length > 0 ? { suggested_targets } : {}),
             });

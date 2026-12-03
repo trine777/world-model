@@ -36,8 +36,8 @@ export class ReasoningEngine {
   private readonly graph: WorldGraph;
   private readonly stats: StatisticsCollector;
 
-  // Cache last report per domain
-  private cache = new Map<string, ReasoningReport>();
+  // Cache last report per domain + graph revision at compute time
+  private cache = new Map<string, { report: ReasoningReport; revision: number }>();
 
   constructor(options: ReasoningEngineOptions) {
     this.graph = options.graph;
@@ -83,7 +83,8 @@ export class ReasoningEngine {
     }
 
     const summarySignals = this.computeSummarySignals(
-      gaps, compositionCandidates, evolutionCandidates, emergentSkills
+      gaps, compositionCandidates, evolutionCandidates, emergentSkills,
+      this.graph.queryNodes({ domain }).length
     );
 
     const report: ReasoningReport = {
@@ -96,7 +97,7 @@ export class ReasoningEngine {
       summary_signals: summarySignals,
     };
 
-    this.cache.set(domain, report);
+    this.cache.set(domain, { report, revision: this.graph.revision });
     return report;
   }
 
@@ -110,11 +111,12 @@ export class ReasoningEngine {
       this.graph, domain, this.stats
     );
 
-    const cached = this.cache.get(domain);
+    const cached = this.getCachedReport(domain);
     const emergentSkills = cached?.emergent_skills ?? [];
 
     const summarySignals = this.computeSummarySignals(
-      gaps, compositionCandidates, evolutionCandidates, emergentSkills
+      gaps, compositionCandidates, evolutionCandidates, emergentSkills,
+      this.graph.queryNodes({ domain }).length
     );
 
     const report: ReasoningReport = {
@@ -127,27 +129,41 @@ export class ReasoningEngine {
       summary_signals: summarySignals,
     };
 
-    this.cache.set(domain, report);
+    this.cache.set(domain, { report, revision: this.graph.revision });
     return report;
   }
 
   getCachedReport(domain: string): ReasoningReport | undefined {
-    return this.cache.get(domain);
+    const entry = this.cache.get(domain);
+    if (!entry) return undefined;
+    if (entry.revision !== this.graph.revision) {
+      // 图已经变了，缓存报告不再可信
+      this.cache.delete(domain);
+      return undefined;
+    }
+    return entry.report;
   }
 
-  // RSN-012: summary_signals 计算
+  // RSN-012 / RSN-015: summary_signals 计算
+  // RSN-015 (A2): completeness 按节点数归一——固定分母 30 让大图恒为 0，
+  // 15 个 medium gap 就能把 101 节点的世界打成"完全不完整"，与 15 节点的
+  // 小世界同分。改为 gapWeight 折算成"medium 等价个数"后除以节点数。
   private computeSummarySignals(
     gaps: GapSignal[],
     compositionCandidates: CompositionCandidate[],
     evolutionCandidates: EvolutionCandidate[],
-    emergentSkills: EmergentSkillSpec[]
+    emergentSkills: EmergentSkillSpec[],
+    nodeCount: number
   ): SummarySignals {
-    // completeness: 1 - normalized gap count (more gaps = lower completeness)
+    // completeness: 1 - (medium-等价 gap 数 / 节点数)
     const gapWeight = gaps.reduce((sum, g) => {
       const w = g.severity === "high" ? 3 : g.severity === "medium" ? 2 : 1;
       return sum + w;
     }, 0);
-    const completeness_signal = Math.max(0, 1 - gapWeight / 30);
+    // 每个节点允许"贡献"一个 medium 等价缺口；小世界至少按 10 个节点计，
+    // 避免 3 节点的测试图因为 1 条 gap 就归零。
+    const denominator = Math.max(nodeCount, 10);
+    const completeness_signal = clamp01(1 - (gapWeight / 2) / denominator);
 
     // exploration: normalized composition + emergence space
     const compositionSpace = Math.min(1, compositionCandidates.length / 20);
@@ -175,4 +191,8 @@ export class ReasoningEngine {
 
 function round3(n: number): number {
   return Math.round(n * 1000) / 1000;
+}
+
+function clamp01(n: number): number {
+  return Math.max(0, Math.min(1, n));
 }

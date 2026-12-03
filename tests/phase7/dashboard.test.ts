@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { createApp } from "../../src/api/server.js";
 import type { Hono } from "hono";
 import type { WorldManager } from "../../src/api/world_manager.js";
-import { createTestStructureNode } from "../helpers/test_nodes.js";
+import { createTestStructureNode, createTestSignalNode } from "../helpers/test_nodes.js";
 
 function makeStructureNode(id: string, domain: string) {
   return createTestStructureNode({ id, domain, structure_type: "schema" });
@@ -40,6 +40,10 @@ describe("Dashboard: API + HTML", () => {
     expect(body).toContain("WindborneOS");
     expect(body).toContain("d3");
     expect(body).toContain("chart.js");
+    // API Key 输入 + signal 风险面板
+    expect(body).toContain('id="api-key"');
+    expect(body).toContain('id="risk-list"');
+    expect(body).toContain("viz/overview");
   });
 
   // ── T-075: GET /viz/graph 返回 nodes + links ──
@@ -58,6 +62,41 @@ describe("Dashboard: API + HTML", () => {
     expect(body.nodes[0].id).toBe("sn1");
     expect(body.nodes[0].type).toBe("structure");
     expect(body.nodes[0].domain).toBe("viz_test");
+    expect(body.nodes[0].structure_type).toBe("schema");
+  });
+
+  it("GET /viz/graph 带 signal 的 severity 字段", async () => {
+    await app.request("/api/v1/world", json({ domain: "viz_sig" }));
+    const world = manager.get("viz_sig")!;
+    world.graph.addNode(createTestSignalNode({
+      id: "s1", domain: "viz_sig", name: "风险",
+      description: "风险", severity: "critical", subject_node_ids: [],
+    }));
+
+    const res = await app.request("/api/v1/world/viz_sig/viz/graph");
+    const body = await res.json();
+    expect(body.nodes[0].severity).toBe("critical");
+    expect(body.nodes[0].signal_type).toBe("anomaly_detected");
+  });
+
+  it("GET /viz/overview 返回 signal-aware health", async () => {
+    await app.request("/api/v1/world", json({ domain: "overview_test" }));
+    const world = manager.get("overview_test")!;
+    world.graph.addNode(createTestStructureNode({ id: "n1", domain: "overview_test" }));
+    world.graph.addNode(createTestSignalNode({
+      id: "s1", domain: "overview_test", name: "严重风险",
+      description: "严重风险", severity: "critical", subject_node_ids: ["n1"],
+    }));
+
+    const res = await app.request("/api/v1/world/overview_test/viz/overview");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.health.score).toBeLessThan(100);
+    expect(body.health.label).not.toBe("健康");
+    expect(body.signals.stats.critical).toBe(1);
+    expect(body.signals.items[0].id).toBe("s1");
+    expect(body.actions.some((a: any) => a.source === "signal")).toBe(true);
+    expect(body.node_count).toBe(2);
   });
 
   // ── T-076: GET /viz/timeline 返回事件条目 ──
@@ -83,6 +122,18 @@ describe("Dashboard: API + HTML", () => {
     expect(entry).toHaveProperty("status");
     expect(entry).toHaveProperty("duration_ms");
     expect(entry).toHaveProperty("law_passed");
+  });
+
+  it("GET /viz/timeline 无事件时用 GraphOpLog 兜底", async () => {
+    await app.request("/api/v1/world", json({ domain: "tl_graph_test" }));
+    const world = manager.get("tl_graph_test")!;
+    world.graph.addNode(createTestStructureNode({ id: "sn1", domain: "tl_graph_test" }));
+
+    const res = await app.request("/api/v1/world/tl_graph_test/viz/timeline");
+    const body = await res.json();
+    expect(body.entries.length).toBeGreaterThan(0);
+    expect(body.entries[0].type).toContain("graph:");
+    expect(body.entries[0].target_id).toBe("sn1");
   });
 
   // ── T-077: GET /viz/perf 返回性能指标 ──
