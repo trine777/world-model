@@ -13,6 +13,7 @@ import type {
   EvolutionCandidate,
   EmergentSkillSpec,
 } from "../reasoning_layer/types.js";
+import { resolveGapTarget } from "../reasoning_layer/target_resolution.js";
 
 // --- 输出类型 ---
 
@@ -156,25 +157,46 @@ export class GuidanceTranslator {
 
       switch (gap.type) {
         case "output_no_consumer": {
-          const toNodeId = gap.suggested_targets?.[0] ?? "__TARGET_NODE__";
-          items.push({
-            priority: "critical",
-            title: `给 ${nodeName} 添加数据出口`,
-            reason: gap.description,
-            action: {
-              type: "add_edge",
-              payload: {
-                edges: [{
-                  id: `e_${gap.node_id}_to_${toNodeId}_produces`,
-                  from_node_id: gap.node_id!,
-                  to_node_id: toNodeId,
-                  relation: "produces",
-                  domain,
-                }],
+          // RSN-016 (A3): 解析真实目标；解析不出来就降级为 review，
+          // 不再伪造一条指向 "__TARGET_NODE__" 的边。
+          const resolution = resolveGapTarget(graph, domain, gap);
+          if (resolution.target) {
+            items.push({
+              priority: "critical",
+              title: `给 ${nodeName} 添加数据出口`,
+              reason: gap.description,
+              action: {
+                type: "add_edge",
+                payload: {
+                  edges: [{
+                    id: `e_${gap.node_id}_to_${resolution.target}_produces`,
+                    from_node_id: gap.node_id!,
+                    to_node_id: resolution.target,
+                    relation: "produces",
+                    domain,
+                  }],
+                  target_candidates: resolution.candidates,
+                },
               },
-            },
-            source: "gap",
-          });
+              source: "gap",
+            });
+          } else {
+            items.push({
+              priority: "recommended",
+              title: `为 ${nodeName} 指定数据出口`,
+              reason: `${gap.description}；图中未能解析出确定的消费者，需人工指定`,
+              action: {
+                type: "review",
+                payload: {
+                  gap_type: gap.type,
+                  node_id: gap.node_id!,
+                  domain,
+                  candidates: resolution.candidates,
+                },
+              },
+              source: "gap",
+            });
+          }
           break;
         }
 
@@ -182,25 +204,44 @@ export class GuidanceTranslator {
           // description 格式: Input "X" of flow "Y" has no producer
           const flowId = this.extractFlowId(gap.description);
           const flowName = this.resolveNodeName(graph, flowId);
-          const fromNodeId = gap.suggested_targets?.[0] ?? "__SOURCE_NODE__";
-          items.push({
-            priority: "critical",
-            title: `为 ${flowName} 的输入 ${nodeName} 找到数据源`,
-            reason: gap.description,
-            action: {
-              type: "add_edge",
-              payload: {
-                edges: [{
-                  id: `e_${fromNodeId}_to_${gap.node_id}_produces`,
-                  from_node_id: fromNodeId,
-                  to_node_id: gap.node_id!,
-                  relation: "produces",
-                  domain,
-                }],
+          const resolution = resolveGapTarget(graph, domain, gap);
+          if (resolution.target) {
+            items.push({
+              priority: "critical",
+              title: `为 ${flowName} 的输入 ${nodeName} 找到数据源`,
+              reason: gap.description,
+              action: {
+                type: "add_edge",
+                payload: {
+                  edges: [{
+                    id: `e_${resolution.target}_to_${gap.node_id}_produces`,
+                    from_node_id: resolution.target,
+                    to_node_id: gap.node_id!,
+                    relation: "produces",
+                    domain,
+                  }],
+                  source_candidates: resolution.candidates,
+                },
               },
-            },
-            source: "gap",
-          });
+              source: "gap",
+            });
+          } else {
+            items.push({
+              priority: "recommended",
+              title: `为 ${flowName} 的输入 ${nodeName} 指定数据源`,
+              reason: `${gap.description}；图中未能解析出确定的生产者，需人工指定`,
+              action: {
+                type: "review",
+                payload: {
+                  gap_type: gap.type,
+                  node_id: gap.node_id!,
+                  domain,
+                  candidates: resolution.candidates,
+                },
+              },
+              source: "gap",
+            });
+          }
           break;
         }
 
