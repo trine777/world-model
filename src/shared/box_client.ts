@@ -116,6 +116,19 @@ export class BoxClient {
 
   /** 调用任意 MCP tool，返回 result 对象（非文本包装） */
   async callTool(name: string, args: Record<string, unknown> = {}): Promise<Record<string, any>> {
+    try {
+      return await this.callToolOnce(name, args);
+    } catch (err) {
+      // box 重启会清空进程内 session（不变式 #11）——重新握手并重试一次
+      if (isSessionGone(err)) {
+        this.sessionId = undefined;
+        return this.callToolOnce(name, args);
+      }
+      throw err;
+    }
+  }
+
+  private async callToolOnce(name: string, args: Record<string, unknown>): Promise<Record<string, any>> {
     await this.ensureSession();
     const { payload } = await this.rpc("tools/call", { name, arguments: args }, this.sessionId);
     const result = payload?.result;
@@ -178,6 +191,12 @@ export class BoxClient {
     }
     return { payload, sid };
   }
+}
+
+/** box 重启后旧 session 失效：识别并让调用方重新握手 */
+export function isSessionGone(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /session not found|HTTP 404/i.test(msg);
 }
 
 /** SSE ("data: {...}") 或普通 JSON 都能解析；取最后一个 data 块 */

@@ -14,8 +14,9 @@ import { Errors } from "../errors.js";
 import { NailRouter } from "../../reasoning_layer/nail_router.js";
 import { GuidanceTranslator } from "../guidance.js";
 import { GuidanceApplicator } from "../guidance_applicator.js";
+import type { BoxTrace } from "../box_trace.js";
 
-export function reasoningRoutes(manager: WorldManager): Hono {
+export function reasoningRoutes(manager: WorldManager, boxTrace?: BoxTrace): Hono {
   const app = new Hono();
   const translator = new GuidanceTranslator();
 
@@ -40,7 +41,25 @@ export function reasoningRoutes(manager: WorldManager): Hono {
     const modules = parsed.success ? parsed.data.modules : undefined;
 
     const report = await world.reasoningEngine.run(world.domain, modules);
-    return c.json({ domain: world.domain, report });
+
+    // RSN-020: 过程落 box 程辙；失败只进 warnings，绝不影响推理结果
+    let trace;
+    const warnings: string[] = [];
+    if (boxTrace?.enabled) {
+      try {
+        trace = await boxTrace.recordReasoning(world.domain, report);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        warnings.push(`box trace skipped: ${msg}`);
+      }
+    }
+
+    return c.json({
+      domain: world.domain,
+      report,
+      ...(trace ? { trace } : {}),
+      ...(warnings.length > 0 ? { warnings } : {}),
+    });
   });
 
   // POST /world/:domain/reasoning/route-nails — nail router

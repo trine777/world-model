@@ -20,6 +20,7 @@ import { contextRoutes } from "./routes/context.js";
 import { feedbackRoutes } from "./routes/feedback.js";
 import { registerRoutes } from "./routes/register.js";
 import { BoxSink } from "./box_sink.js";
+import { BoxTrace } from "./box_trace.js";
 import { manualRoutes } from "./routes/manual.js";
 import { graphOpLogRoutes } from "./routes/graph_op_log.js";
 import { buildQuickManual } from "./manual.js";
@@ -30,6 +31,8 @@ import type { Logger } from "../shared/logger.js";
 export interface ServerOptions extends WorldManagerOptions {
   /** RSN-019: register → box 自动落盘；测试可注入 fake，$BOX_SINK=0 可禁用 */
   boxSink?: BoxSink;
+  /** RSN-020: 推理过程 → box 程辙；$BOX_TRACE=0 可禁用 */
+  boxTrace?: BoxTrace;
 }
 
 export function createApp(options: ServerOptions = {}): {
@@ -154,7 +157,7 @@ export function createApp(options: ServerOptions = {}): {
   api.route("/world", stateRoutes(manager));
   api.route("/event", eventRoutes(manager));
   api.route("/world", intentRoutes(manager));
-  api.route("/world", reasoningRoutes(manager));
+  api.route("/world", reasoningRoutes(manager, options.boxTrace ?? new BoxTrace()));
   api.route("/world", validateRoutes(manager));
   api.route("/human", humanRoutes(escalationStore, decisionExecutor));
   api.route("/world", dashboardRoutes(manager));

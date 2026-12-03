@@ -104,6 +104,28 @@ describe("BoxClient", () => {
     await expect(client.callTool("box_store", {})).rejects.toThrow(/caller_owner_mismatch/);
   });
 
+  it("re-handshakes once after a box restart (stale session)", async () => {
+    let inits = 0;
+    const fakeFetch: typeof fetch = async (_input, init) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      if (body.method === "initialize") {
+        inits += 1;
+        return sse({ jsonrpc: "2.0", id: 1, result: {} }, `sess-${inits}`);
+      }
+      if (body.method === "notifications/initialized") return new Response("", { status: 202 });
+      if (body.method === "tools/call") {
+        if (inits === 1) return new Response("session not found", { status: 404 });
+        return toolResult({ ok: true });
+      }
+      throw new Error("unexpected");
+    };
+
+    const client = new BoxClient({ endpoint: "http://box.test", fetchImpl: fakeFetch });
+    const out = await client.callTool("box_globes");
+    expect(out).toEqual({ ok: true });
+    expect(inits).toBe(2);
+  });
+
   it("downloads raw bytes by item id", async () => {
     const fakeFetch: typeof fetch = async (input) => {
       expect(String(input)).toContain("/items/item_x/blob");
