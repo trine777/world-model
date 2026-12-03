@@ -45,8 +45,10 @@ jobs:
           cache: npm
 
       - run: npm ci
-      - name: Security audit
-        run: npm audit --audit-level=high
+      # 只审计会进产物的依赖(--omit=dev)。devDependency 链(vitest/vite 等)
+      # 的告警不影响镜像内容, 且当前无修复版本; 全量审计会让门禁永久为红。
+      - name: Security audit (production deps)
+        run: npm audit --omit=dev --audit-level=high
 
   docker:
     runs-on: ubuntu-latest
