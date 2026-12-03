@@ -9,10 +9,11 @@ import type { WorldManager } from "../world_manager.js";
 import { RegisterWorldSchema } from "../schemas.js";
 import { Errors } from "../errors.js";
 import { inferWorld } from "../inference_engine.js";
+import type { BoxSink } from "../box_sink.js";
 import type { AnyWorldNode } from "../../object_layer/nodes.js";
 import type { WorldEdge } from "../../object_layer/edges.js";
 
-export function registerRoutes(manager: WorldManager): Hono {
+export function registerRoutes(manager: WorldManager, boxSink?: BoxSink): Hono {
   const app = new Hono();
 
   // POST /world/register/preview — dry-run, returns inferred nodes + edges
@@ -52,8 +53,13 @@ export function registerRoutes(manager: WorldManager): Hono {
       throw Errors.conflict(`World '${domain}' already exists`);
     }
 
+    // RSN-019: artifact 载荷先落 box（幂等，失败不阻断注册）
+    const sinkOutcome = boxSink
+      ? await boxSink.sink(domain, items)
+      : { items, warnings: [], stored: [] };
+
     // Infer nodes and edges
-    const result = inferWorld(domain, items);
+    const result = inferWorld(domain, sinkOutcome.items);
 
     // Create the world
     const world = manager.create(domain, meta ?? {});
@@ -92,6 +98,7 @@ export function registerRoutes(manager: WorldManager): Hono {
     }
 
     const allWarnings = [
+      ...sinkOutcome.warnings,
       ...result.warnings,
       ...nodeErrors,
       ...edgeErrors,
@@ -104,6 +111,8 @@ export function registerRoutes(manager: WorldManager): Hono {
       categories_auto_created: result.categories_auto_created,
       nodes: addedNodes.map((n) => ({ id: n.id, type: n.type })),
       edges: addedEdges.map((e) => ({ from: e.from_node_id, to: e.to_node_id, relation: e.relation })),
+      // RSN-019: 落盘明细，方便调用方确认 artifact 是否真的进了 box
+      box_stored: sinkOutcome.stored,
       warnings: allWarnings,
     }, 201);
   });
