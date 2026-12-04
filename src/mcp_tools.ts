@@ -255,12 +255,13 @@ export function createWorldModelMcpServer(opts: McpToolsOptions): McpServer {
 
   // ── 智能注册 ──
 
-  server.tool("register_world", "智能注册（推理节点类型+自动生成边）", {
+  server.tool("register_world", "智能注册（推理节点类型+自动生成边；mode=merge 演进已有世界）", {
     domain: z.string(),
     items: z.array(z.record(z.string(), z.any())),
     meta: z.record(z.string(), z.any()).optional(),
-  }, async ({ domain, items, meta }) => {
-    const data = await api("POST", "/world/register", { domain, items, meta });
+    mode: z.enum(["create", "merge"]).optional(),
+  }, async ({ domain, items, meta, mode }) => {
+    const data = await api("POST", "/world/register", { domain, items, meta, mode });
     return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
   });
 

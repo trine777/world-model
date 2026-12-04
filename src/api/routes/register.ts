@@ -10,6 +10,7 @@ import { RegisterWorldSchema } from "../schemas.js";
 import { Errors } from "../errors.js";
 import { inferWorld } from "../inference_engine.js";
 import { hashPayload, shortHash } from "../idempotency.js";
+import { mergeIntoWorld } from "../register_merge.js";
 import type { BoxSink } from "../box_sink.js";
 import type { AnyWorldNode } from "../../object_layer/nodes.js";
 import type { WorldEdge } from "../../object_layer/edges.js";
@@ -41,7 +42,10 @@ export function registerRoutes(manager: WorldManager, boxSink?: BoxSink): Hono {
 
   // POST /world/register — full registration with persistence
   app.post("/register", async (c) => {
-    const body = await c.req.json();
+    const raw = await c.req.json();
+    // mode=merge：对已有世界做 upsert（图谱演进）；默认 create 行为不变
+    const mode: "create" | "merge" = raw?.mode === "merge" ? "merge" : "create";
+    const { mode: _mode, ...body } = raw ?? {};
     const parsed = RegisterWorldSchema.safeParse(body);
     if (!parsed.success) {
       throw Errors.validation("Invalid registration input", parsed.error.flatten());
@@ -53,6 +57,24 @@ export function registerRoutes(manager: WorldManager, boxSink?: BoxSink): Hono {
     const registrationHash = hashPayload({ domain, items });
     if (manager.has(domain)) {
       const existing = manager.get(domain)!;
+
+      // RSN-024: 合并模式 — 不新建世界，直接 upsert 节点/边
+      if (mode === "merge") {
+        const sinkOutcome = boxSink
+          ? await boxSink.sink(domain, items)
+          : { items, warnings: [], stored: [] };
+        const merged = mergeIntoWorld(existing, domain, sinkOutcome);
+        existing.meta = { ...(existing.meta ?? {}), registration_hash: registrationHash };
+        existing.sqlite?.saveWorldMeta(domain, existing.meta);
+        return c.json({
+          domain,
+          mode: "merge",
+          ...merged,
+          box_stored: sinkOutcome.stored,
+          warnings: sinkOutcome.warnings,
+        }, 200);
+      }
+
       const stored = typeof existing.meta?.registration_hash === "string"
         ? existing.meta.registration_hash
         : undefined;
