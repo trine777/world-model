@@ -318,17 +318,31 @@ export class GuidanceTranslator {
   ): ActionItem[] {
     const items: ActionItem[] = [];
 
+    let fallbackCount = 0;
     for (const c of candidates) {
-      if (c.estimated_value < 0.7) continue;
+      if (c.estimated_value < 0.5) continue;
 
       const producerName = this.resolveNodeName(graph, c.producer_node_id);
       const consumerName = this.resolveNodeName(graph, c.consumer_node_id);
       const fieldsStr = c.matched_fields.join(", ");
+      const isFallback = c.basis === "stage" || c.basis === "name";
+      // 结构兜底只给 top 3，避免无 IO 世界刷屏
+      if (isFallback) {
+        if (fallbackCount >= 3) continue;
+        fallbackCount++;
+      }
+      const basisLabel =
+        c.basis === "stage" ? "阶段顺序推断"
+        : c.basis === "name" ? "名称相似推断"
+        : `${fieldsStr} 匹配`;
+      const reasonText = isFallback
+        ? `${producerName} 与 ${consumerName} 之间没有 IO 签名，依据${basisLabel}推测可能存在连接（低置信，需人工确认）`
+        : `${producerName} 的输出与 ${consumerName} 的输入在 ${fieldsStr} 上高度匹配`;
 
       items.push({
-        priority: c.estimated_value >= 0.9 ? "recommended" : "optional",
-        title: `连接 ${producerName} → ${consumerName}（${fieldsStr} 匹配）`,
-        reason: `${producerName} 的输出与 ${consumerName} 的输入在 ${fieldsStr} 上高度匹配`,
+        priority: !isFallback && c.estimated_value >= 0.9 ? "recommended" : "optional",
+        title: `连接 ${producerName} → ${consumerName}（${basisLabel}）`,
+        reason: reasonText,
         action: {
           type: "add_edge",
           payload: {

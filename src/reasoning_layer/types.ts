@@ -25,6 +25,8 @@ export interface CompositionCandidate {
   matched_fields: string[];
   estimated_value: number;
   cross_domain: boolean;
+  /** RSN-025: 推断依据 — io=字段匹配 / stage=阶段顺序 / name=名称相似 */
+  basis?: "io" | "stage" | "name";
 }
 
 // --- Evolution Prediction 输出 ---
