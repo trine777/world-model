@@ -27,6 +27,7 @@ import { buildQuickManual } from "./manual.js";
 import { EscalationStore } from "../human/escalation_store.js";
 import { DecisionExecutor } from "../human/decision_executor.js";
 import type { Logger } from "../shared/logger.js";
+import { withPrincipal } from "../shared/principal.js";
 
 export interface ServerOptions extends WorldManagerOptions {
   /** RSN-019: register → box 自动落盘；测试可注入 fake，$BOX_SINK=0 可禁用 */
@@ -90,6 +91,15 @@ export function createApp(options: ServerOptions = {}): {
       }
     }
     await next();
+  });
+
+  // ── Principal middleware (RSN-022): 统一身份 + trace_id ──
+  app.use("*", async (c, next) => {
+    await withPrincipal(
+      { get: (name) => c.req.header(name) },
+      (traceId) => c.header("X-Trace-ID", traceId),
+      next
+    );
   });
 
   // ── Request logging middleware ──
