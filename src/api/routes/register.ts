@@ -9,6 +9,7 @@ import type { WorldManager } from "../world_manager.js";
 import { RegisterWorldSchema } from "../schemas.js";
 import { Errors } from "../errors.js";
 import { inferWorld } from "../inference_engine.js";
+import { hashPayload, shortHash } from "../idempotency.js";
 import type { BoxSink } from "../box_sink.js";
 import type { AnyWorldNode } from "../../object_layer/nodes.js";
 import type { WorldEdge } from "../../object_layer/edges.js";
@@ -48,9 +49,31 @@ export function registerRoutes(manager: WorldManager, boxSink?: BoxSink): Hono {
 
     const { domain, meta, items } = parsed.data;
 
-    // Check domain conflict
+    // RSN-021: 幂等 — 同一份注册重复提交返回 200 duplicate，而不是 409
+    const registrationHash = hashPayload({ domain, items });
     if (manager.has(domain)) {
-      throw Errors.conflict(`World '${domain}' already exists`);
+      const existing = manager.get(domain)!;
+      const stored = typeof existing.meta?.registration_hash === "string"
+        ? existing.meta.registration_hash
+        : undefined;
+      if (stored && stored === registrationHash) {
+        return c.json({
+          domain,
+          duplicate: true,
+          nodes_created: 0,
+          edges_created: 0,
+          categories_auto_created: 0,
+          nodes: [],
+          edges: [],
+          box_stored: [],
+          warnings: [],
+        }, 200);
+      }
+      throw Errors.conflict(
+        stored
+          ? `World '${domain}' already exists with a different registration (${shortHash(stored)} != ${shortHash(registrationHash)}); use POST /graph/batch to update, or pick a new domain`
+          : `World '${domain}' already exists`
+      );
     }
 
     // RSN-019: artifact 载荷先落 box（幂等，失败不阻断注册）
@@ -61,8 +84,9 @@ export function registerRoutes(manager: WorldManager, boxSink?: BoxSink): Hono {
     // Infer nodes and edges
     const result = inferWorld(domain, sinkOutcome.items);
 
-    // Create the world
-    const world = manager.create(domain, meta ?? {});
+    // Create the world（把注册指纹写进 meta，供重复提交时比对）
+    const world = manager.create(domain, { ...(meta ?? {}), registration_hash: registrationHash });
+    if (world.sqlite) world.sqlite.saveWorldMeta(domain, world.meta);
 
     // Add nodes (with batch-style error tolerance)
     const addedNodes: AnyWorldNode[] = [];
