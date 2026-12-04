@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import type { WorldManager } from "../world_manager.js";
 import { PaginationSchema, AddNodeSchema, AddEdgeSchema, BatchGraphSchema } from "../schemas.js";
 import { fingerprint, shortHash } from "../idempotency.js";
+import { repairWorld, verifyWorld } from "../reconcile.js";
 import { Errors } from "../errors.js";
 import type { AnyWorldNode } from "../../object_layer/nodes.js";
 import type { WorldEdge } from "../../object_layer/edges.js";
@@ -329,6 +330,22 @@ export function stateRoutes(manager: WorldManager): Hono {
       skipped_edges: skippedEdges,
       errors,
     }, errors.length > 0 ? 207 : 201);
+  });
+
+  // GET /world/:domain/verify — 用 graph_ops 对账当前图（RSN-023）
+  app.get("/:domain/verify", (c) => {
+    const domain = c.req.param("domain");
+    const world = manager.get(domain);
+    if (!world) throw Errors.notFound("World", domain);
+    return c.json(verifyWorld(world));
+  });
+
+  // POST /world/:domain/repair — 按记录补回缺失节点/边
+  app.post("/:domain/repair", (c) => {
+    const domain = c.req.param("domain");
+    const world = manager.get(domain);
+    if (!world) throw Errors.notFound("World", domain);
+    return c.json(repairWorld(world));
   });
 
   // ── Snapshot Endpoints ──────────────────────────────────

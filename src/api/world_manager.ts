@@ -326,8 +326,11 @@ export class WorldManager {
     return this.worlds.get(domain);
   }
 
-  list(): WorldInstance[] {
-    return Array.from(this.worlds.values());
+  list(includeArchived = false): WorldInstance[] {
+    const all = Array.from(this.worlds.values());
+    if (includeArchived) return all;
+    // RSN-023: meta.status === "archived" 的世界默认不出现在列表里
+    return all.filter((w) => (w.meta as Record<string, unknown>)?.status !== "archived");
   }
 
   delete(domain: string): boolean {

@@ -1,72 +1,29 @@
-# 删除功能已禁用
+# 世界删除：软删除已启用，硬删除仍禁用
 
-## 当前状态
+## 当前状态（2026-12-04 起）
 
-删除世界的功能已被**临时禁用**，等待完整的权限管控系统实现。
+- **软删除（归档）已启用**：`DELETE /api/v1/world/:domain`
+  - 设置 `meta.status = "archived"` + `meta.archived_at`
+  - 默认不出现在 `GET /api/v1/world`；`?include_archived=1` 可见
+  - 数据（节点/边/图操作）完整保留
+- **恢复**：`POST /api/v1/world/:domain/restore`
+- **硬删除仍禁用**：等权限系统落地后再开
 
-## 影响范围
+## 对账
 
-- **禁用端点**: `DELETE /api/v1/world/:domain`
-- **返回状态**: `403 FORBIDDEN`
-- **错误信息**: "Delete operation is disabled. Contact administrator for access."
-
-## 测试验证
+归档不检查数据完整性。删除前建议先跑：
 
 ```bash
-# 尝试删除世界
-curl -X DELETE http://localhost:3001/api/v1/world/test_world
-
-# 返回
-{
-  "code": "FORBIDDEN",
-  "message": "Delete operation is disabled. Contact administrator for access.",
-  "timestamp": 1772533091569
-}
+curl -s $WM/api/v1/world/<domain>/verify | jq
+# ok=false 时：
+curl -s -X POST $WM/api/v1/world/<domain>/repair | jq
 ```
 
-## 其他功能正常
+verify 用 `graph_ops` 重放期望状态，报告 `missing_nodes / missing_edges /
+extra_nodes / extra_edges`；repair 按最后一条 `after` 快照补回缺失项
+（extra 只报告，不删除）。
 
-以下功能不受影响：
+## 背景
 
-- ✅ 创建世界: `POST /world/register`
-- ✅ 列出世界: `GET /world`
-- ✅ 查询世界: `GET /world/:domain/graph`
-- ✅ 健康检查: `GET /world/:domain/guidance`
-- ✅ 自动修复: `POST /world/:domain/guidance/apply`
-- ✅ 可视化: `GET /world/:domain/viz/graph`
-
-## 后续计划
-
-待实现完整的权限管控系统后，删除功能将重新启用，包括：
-
-1. **认证系统** - API Key / JWT
-2. **角色权限** - Viewer / Developer / Admin
-3. **二次确认** - 删除操作需要确认头 `X-Confirm-Delete: {domain}`
-4. **审计日志** - 记录所有删除操作
-5. **告警机制** - 高危操作实时通知
-
-## 修改文件
-
-- `src/api/errors.ts` - 添加 `Errors.forbidden()` 方法
-- `src/api/routes/world.ts` - 禁用删除端点
-
-## 恢复方法
-
-如需临时恢复删除功能（仅开发环境），修改 `src/api/routes/world.ts:58-62`：
-
-```typescript
-// 当前（禁用）
-app.delete("/:domain", (c) => {
-  throw Errors.forbidden("Delete operation is disabled. Contact administrator for access.");
-});
-
-// 恢复（无权限控制）
-app.delete("/:domain", (c) => {
-  const domain = c.req.param("domain");
-  if (!manager.has(domain)) throw Errors.notFound("World", domain);
-  manager.delete(domain);
-  return c.json({ deleted: true, domain });
-});
-```
-
-**警告**: 恢复后任何人都可以删除世界，仅用于开发测试。
+历史上 `trace_e2e` 出现过 `graph_ops=1 / world_nodes=0` 的漂移，
+因此对账能力与软删除一起上线（见 `src/api/reconcile.ts`）。
