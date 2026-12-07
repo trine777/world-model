@@ -73,13 +73,26 @@ describe("Graph Write API", () => {
     expect(body.node.type).toBe("artifact");
   });
 
-  it("rejects duplicate node id", async () => {
+  it("treats an identical duplicate as unchanged (RSN-021)", async () => {
     const node = { id: "dup1", type: "structure", structure_type: "test", schema: {} };
     await app.request(`${BASE}/api/v1/world/gw_test/graph/node`, json(node));
     const res = await app.request(`${BASE}/api/v1/world/gw_test/graph/node`, json(node));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.unchanged).toBe(true);
+    expect(body.node.id).toBe("dup1");
+  });
+
+  it("rejects a same-id node with different content", async () => {
+    await app.request(`${BASE}/api/v1/world/gw_test/graph/node`, json({
+      id: "dup2", type: "structure", structure_type: "test", schema: {},
+    }));
+    const res = await app.request(`${BASE}/api/v1/world/gw_test/graph/node`, json({
+      id: "dup2", type: "structure", structure_type: "different", schema: {},
+    }));
     expect(res.status).toBe(409);
     const body = await res.json();
-    expect(body.error).toBe("graph_error");
+    expect(body.error).toBe("conflict");
   });
 
   it("rejects invalid node type", async () => {
@@ -159,14 +172,14 @@ describe("Graph Write API", () => {
   });
 
   it("batch reports partial errors (207)", async () => {
-    // Add a node first so we get a duplicate
+    // Add a node first so we get a conflicting duplicate (different content)
     await app.request(`${BASE}/api/v1/world/gw_test/graph/node`, json({
       id: "pre_existing", type: "structure", structure_type: "test", schema: {},
     }));
 
     const res = await app.request(`${BASE}/api/v1/world/gw_test/graph/batch`, json({
       nodes: [
-        { id: "pre_existing", type: "structure", structure_type: "test", schema: {} }, // dup
+        { id: "pre_existing", type: "structure", structure_type: "conflict", schema: {} }, // conflict
         { id: "new_one", type: "structure", structure_type: "test", schema: {} },
       ],
       edges: [],

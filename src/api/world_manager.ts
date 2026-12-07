@@ -14,6 +14,7 @@ import { InMemoryEventLog } from "../event_system/event_log.js";
 import { InMemoryDeadLetterQueue } from "../event_system/dead_letter_queue.js";
 import { EventLoop } from "../runtime/event_loop.js";
 import { ReasoningEngine } from "../reasoning_layer/reasoning_engine.js";
+import { repairWorld, verifyWorld } from "./reconcile.js";
 import { IntentEngine } from "../intent/intent_engine.js";
 import { PerformanceMonitor } from "../runtime/performance_monitor.js";
 import { BehaviorDispatcher } from "../runtime/behavior_dispatcher.js";
@@ -326,8 +327,11 @@ export class WorldManager {
     return this.worlds.get(domain);
   }
 
-  list(): WorldInstance[] {
-    return Array.from(this.worlds.values());
+  list(includeArchived = false): WorldInstance[] {
+    const all = Array.from(this.worlds.values());
+    if (includeArchived) return all;
+    // RSN-023: meta.status === "archived" 的世界默认不出现在列表里
+    return all.filter((w) => (w.meta as Record<string, unknown>)?.status !== "archived");
   }
 
   delete(domain: string): boolean {
@@ -365,6 +369,22 @@ export class WorldManager {
           // 创建世界实例（create 会自动恢复 meta + 节点 + 边 + graph_ops）
           const meta = this.sqlite.getWorldMeta(domain) ?? {};
           this.create(domain, meta);
+          // RSN-023/026: 启动时对账，自动修复 graph_ops 有记录但节点丢失的漂移
+          const inst = this.get(domain);
+          if (inst) {
+            const check = verifyWorld(inst);
+            if (!check.ok) {
+              const fixed = repairWorld(inst);
+              this.logger?.warn("startup_reconcile", {
+                domain,
+                missing_nodes: check.missing_nodes.length,
+                missing_edges: check.missing_edges.length,
+                repaired_nodes: fixed.repaired_nodes,
+                repaired_edges: fixed.repaired_edges,
+                still_broken: !fixed.ok,
+              });
+            }
+          }
           restored++;
           this.logger?.info("world_restored", { domain });
         } catch (err) {

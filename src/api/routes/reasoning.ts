@@ -15,6 +15,7 @@ import { NailRouter } from "../../reasoning_layer/nail_router.js";
 import { GuidanceTranslator } from "../guidance.js";
 import { GuidanceApplicator } from "../guidance_applicator.js";
 import type { BoxTrace } from "../box_trace.js";
+import { metrics } from "../../shared/metrics.js";
 
 export function reasoningRoutes(manager: WorldManager, boxTrace?: BoxTrace): Hono {
   const app = new Hono();
@@ -41,6 +42,7 @@ export function reasoningRoutes(manager: WorldManager, boxTrace?: BoxTrace): Hon
     const modules = parsed.success ? parsed.data.modules : undefined;
 
     const report = await world.reasoningEngine.run(world.domain, modules);
+    metrics.inc("wm_reasoning_runs_total", { domain: world.domain });
 
     // RSN-020: 过程落 box 程辙；失败只进 warnings，绝不影响推理结果
     let trace;

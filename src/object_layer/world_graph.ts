@@ -117,6 +117,11 @@ export class WorldGraph {
     return archived;
   }
 
+  /** 按 id 取一条边（不存在返回 undefined）；用于幂等比较 */
+  getEdge(id: string): WorldEdge | undefined {
+    return this.edges.get(id);
+  }
+
   getNode(id: string): AnyWorldNode | undefined {
     const node = this.nodes.get(id);
     return node ? structuredClone(node) : undefined;

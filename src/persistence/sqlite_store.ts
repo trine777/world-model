@@ -11,6 +11,7 @@ import type { InjectedIntent } from "../intent/types.js";
 import type { Escalation } from "../human/escalation_store.js";
 import type { EventLogEntry } from "../event_system/event_log.js";
 import type { GraphOpEntry } from "../object_layer/graph_op_log.js";
+import { applyMigrations, currentVersion } from "./migrations.js";
 
 export interface SqliteStoreOptions {
   path?: string; // default ":memory:"
@@ -31,6 +32,13 @@ export class SqliteStore {
 
   private migrate(): void {
     this.db.exec(SCHEMA_SQL);
+    // RSN-026: 版本化迁移（基线之后的结构变更走 MIGRATIONS）
+    applyMigrations(this.db);
+  }
+
+  /** 当前 schema 版本（供 /metrics 与运维脚本使用） */
+  schemaVersion(): number {
+    return currentVersion(this.db);
   }
 
   // --- Nodes ---
@@ -461,7 +469,7 @@ export class SqliteStore {
 
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS world_nodes (
-  id TEXT PRIMARY KEY,
+  id TEXT NOT NULL,
   type TEXT NOT NULL,
   name TEXT NOT NULL DEFAULT '',
   short_label TEXT NOT NULL DEFAULT '',
@@ -474,7 +482,8 @@ CREATE TABLE IF NOT EXISTS world_nodes (
   updated_at INTEGER NOT NULL,
   meta TEXT NOT NULL DEFAULT '{}',
   children TEXT DEFAULT NULL,
-  data TEXT NOT NULL
+  data TEXT NOT NULL,
+  PRIMARY KEY (domain, id)
 );
 CREATE INDEX IF NOT EXISTS idx_nodes_domain ON world_nodes(domain);
 CREATE INDEX IF NOT EXISTS idx_nodes_type ON world_nodes(type);
@@ -483,13 +492,14 @@ CREATE INDEX IF NOT EXISTS idx_nodes_source ON world_nodes(source);
 CREATE INDEX IF NOT EXISTS idx_nodes_name ON world_nodes(name);
 
 CREATE TABLE IF NOT EXISTS world_edges (
-  id TEXT PRIMARY KEY,
+  id TEXT NOT NULL,
   from_node_id TEXT NOT NULL,
   to_node_id TEXT NOT NULL,
   relation TEXT NOT NULL,
   domain TEXT NOT NULL,
   created_at INTEGER NOT NULL,
-  data TEXT NOT NULL
+  data TEXT NOT NULL,
+  PRIMARY KEY (domain, id)
 );
 CREATE INDEX IF NOT EXISTS idx_edges_domain ON world_edges(domain);
 

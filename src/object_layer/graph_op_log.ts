@@ -15,6 +15,7 @@
 // ============================================================
 
 import type { AnyWorldNode } from "./nodes.js";
+import { currentPrincipal } from "../shared/principal.js";
 import type { WorldEdge } from "./edges.js";
 
 export type GraphOpType =
@@ -57,13 +58,32 @@ export class GraphOpLog {
     this.maxEntries = maxEntries;
   }
 
+  /** 用当前请求的 principal 补齐归属字段（不覆盖显式传入的值） */
+  private stampPrincipal(entry: GraphOpEntry): GraphOpEntry {
+    const p = currentPrincipal();
+    if (!p) return entry;
+    if (!entry.caller_id) entry.caller_id = p.agent_id ?? p.caller_id;
+    if (!entry.trace_id) entry.trace_id = p.trace_id;
+    entry.meta = {
+      ...(entry.meta ?? {}),
+      principal: {
+        caller_id: p.caller_id,
+        framework: p.framework,
+        model: p.model,
+        agent_id: p.agent_id,
+        trace_id: p.trace_id,
+      },
+    };
+    return entry;
+  }
+
   /** Append 单条记录（自动填 id + ts） */
   append(entry: Omit<GraphOpEntry, "id" | "ts">): GraphOpEntry {
-    const full: GraphOpEntry = {
+    const full: GraphOpEntry = this.stampPrincipal({
       ...entry,
       id: `gop-${++this.idCounter}`,
       ts: Date.now(),
-    };
+    });
     // restore 期间不要记录/持久化“从 DB 读出来的历史操作”，否则每次重启都会翻倍
     if (this.suspendDepth > 0) return structuredClone(full);
     this.entries.push(structuredClone(full));
