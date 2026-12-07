@@ -28,6 +28,8 @@ import { EscalationStore } from "../human/escalation_store.js";
 import { DecisionExecutor } from "../human/decision_executor.js";
 import type { Logger } from "../shared/logger.js";
 import { withPrincipal } from "../shared/principal.js";
+import { metrics } from "../shared/metrics.js";
+import { metricsRoutes } from "./routes/metrics.js";
 
 export interface ServerOptions extends WorldManagerOptions {
   /** RSN-019: register → box 自动落盘；测试可注入 fake，$BOX_SINK=0 可禁用 */
@@ -107,6 +109,12 @@ export function createApp(options: ServerOptions = {}): {
     const t0 = Date.now();
     await next();
     const duration = Date.now() - t0;
+    // RSN-026: 指标（不含 path 标签，避免高基数）
+    metrics.inc("wm_http_requests_total", {
+      method: c.req.method,
+      status: String(c.res.status),
+    });
+    metrics.observe("wm_http_request_duration_ms", { method: c.req.method }, duration);
     log?.info("http_request", {
       method: c.req.method,
       path: c.req.path,
@@ -176,6 +184,9 @@ export function createApp(options: ServerOptions = {}): {
   api.route("", contextRoutes(manager));
   api.route("/feedback", feedbackRoutes(manager));
   api.route("/world", registerRoutes(manager, options.boxSink ?? new BoxSink()));
+
+  // RSN-026: 指标端点（无鉴权，同 /health）
+  app.route("/", metricsRoutes(manager));
   api.route("/world", graphOpLogRoutes(manager));
   api.route("/manual", manualRoutes(manager));
 
